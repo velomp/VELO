@@ -1,0 +1,6 @@
+{
+  "name": "Vespera",
+  "description": "A customizable liquid-glass desktop music player for streaming, local files, beat-reactive visualizers, real-time synced lyrics from LRCLIB, Genius, and KaraokeTexty.cz, and seamless YouTube playlist imports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

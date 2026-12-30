@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Velo Music Player",
+  "short_name": "Velo",
+  "description": "Liquid-glass desktop music streaming and local player with beat-reactive visualizers, real-time lyrics, and YouTube playlist imports.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#121417",
+  "theme_color": "#121417",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
