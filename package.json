@@ -38,7 +38,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "adamkubowich",
+        "owner": "velomp",
         "repo": "VELO",
         "releaseType": "release"
       }
