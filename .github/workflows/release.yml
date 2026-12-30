@@ -25,13 +25,25 @@ jobs:
       - name: Install dependencies
         run: npm install --legacy-peer-deps
 
-      - name: Check Windows app icon
+      - name: Check Windows build assets
         shell: pwsh
         run: |
-          if (-not (Test-Path "build/icon.ico")) {
-            Write-Host "build/icon.ico not found — building with default Electron icon for this release."
-            node -e "const fs=require('fs'); const p=JSON.parse(fs.readFileSync('package.json','utf8')); if(p.build?.win) delete p.build.win.icon; fs.writeFileSync('package.json', JSON.stringify(p,null,2)+'\n');"
-          }
+          node -e "
+            const fs = require('fs');
+            const p = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            let changed = false;
+            if (!fs.existsSync('build/icon.ico') && p.build?.win?.icon) {
+              console.log('build/icon.ico not found — using default Electron icon for this release.');
+              delete p.build.win.icon;
+              changed = true;
+            }
+            if (!fs.existsSync('build/installer.nsh') && p.build?.nsis?.include) {
+              console.log('build/installer.nsh not found — building without custom NSIS include for this release.');
+              delete p.build.nsis.include;
+              changed = true;
+            }
+            if (changed) fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
+          "
 
       - name: Build and publish Velo installer
         env:
