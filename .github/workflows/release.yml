@@ -45,6 +45,27 @@ jobs:
             if (changed) fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n');
           "
 
+      - name: Ensure release tag exists
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = "v$version"
+          Write-Host "Preparing GitHub release for $tag"
+
+          git fetch --tags origin
+          $tagExists = git tag --list $tag
+          if (-not $tagExists) {
+            git tag $tag $env:GITHUB_SHA
+            git push origin $tag
+          }
+
+          gh release view $tag --repo $env:GITHUB_REPOSITORY *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag --repo $env:GITHUB_REPOSITORY --title "Velo $tag" --notes "Automated Windows installer build for Velo $tag." --target $env:GITHUB_SHA
+          }
+
       - name: Build and publish Velo installer
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
