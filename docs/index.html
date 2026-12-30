@@ -1,47 +1,49 @@
 <!doctype html>
-<html lang="cs">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Velo — Hudební přehrávač v tekutém skle</title>
+    <title>Velo — Liquid Glass Music Player</title>
     <meta
       name="description"
-      content="Stáhni si Velo pro Windows. Přizpůsobitelný hudební přehrávač v tekutém skle s reaktivním vizualizérem, synchronizovanými texty skladeb a automatickými aktualizacemi."
+      content="Download Velo for Windows. A customizable liquid-glass desktop music player with beat-reactive visualizers, synced lyrics, and automatic updates."
     />
-    <meta property="og:title" content="Velo — Hudební přehrávač v tekutém skle" />
+    <meta property="og:title" content="Velo — Liquid Glass Music Player" />
     <meta
       property="og:description"
-      content="Přizpůsobitelný hudební přehrávač pro Windows s automatickými aktualizacemi z GitHub Releases."
+      content="A customizable desktop music player for Windows with automatic updates from GitHub Releases."
     />
     <meta property="og:type" content="website" />
-    <meta name="theme-color" content="#050505" />
+    <meta name="theme-color" content="#07070d" />
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23121417'/%3E%3Ccircle cx='50' cy='50' r='34' fill='%237c50ff'/%3E%3Ccircle cx='50' cy='50' r='22' fill='%23a384ff'/%3E%3Ccircle cx='50' cy='50' r='12' fill='%23121417'/%3E%3C/svg%3E"
     />
+    <link rel="preconnect" href="https://fonts.cdnfonts.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.cdnfonts.com/css/greater-theory" rel="stylesheet" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --bg: #050505;
-        --surface: rgba(20, 20, 23, 0.72);
-        --surface-solid: #111114;
-        --border: rgba(255, 255, 255, 0.1);
-        --border-strong: rgba(255, 255, 255, 0.16);
-        --fg: #fafafa;
-        --fg-secondary: #d4d4d8;
-        --fg-muted: #a1a1aa;
+        --bg: #07070d;
+        --surface: rgba(18, 17, 29, 0.62);
+        --surface-solid: rgba(16, 15, 25, 0.72);
+        --border: rgba(214, 206, 255, 0.12);
+        --border-strong: rgba(214, 206, 255, 0.2);
+        --fg: #f8f7fc;
+        --fg-secondary: #d4d1e2;
+        --fg-muted: #9c97b3;
         --accent: #7c50ff;
-        --accent-soft: #a384ff;
-        --accent-hover: #8d66ff;
+        --accent-soft: #b299ff;
+        --accent-hover: #8f6aff;
         --radius-panel: 20px;
         --radius-btn: 12px;
-        --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+        --font-display: 'Greater Theory', 'Outfit', system-ui, -apple-system, sans-serif;
         --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       }
 
@@ -61,15 +63,108 @@
       }
 
       body {
+        position: relative;
         margin: 0;
         min-height: 100vh;
-        background:
-          radial-gradient(62rem 36rem at 82% 10%, rgba(124, 80, 255, 0.14), transparent 62%),
-          radial-gradient(48rem 28rem at 12% 38%, rgba(163, 132, 255, 0.06), transparent 65%),
-          var(--bg);
+        overflow-x: hidden;
+        background: linear-gradient(155deg, #06060b 0%, #0d0b18 42%, #080914 74%, #06060c 100%);
         color: var(--fg);
-        letter-spacing: 0.008em;
-        line-height: 1.6;
+        letter-spacing: 0.01em;
+        line-height: 1.65;
+      }
+
+      /* Soft ambient layered radial gradients */
+      .bg-ambient {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        overflow: hidden;
+        pointer-events: none;
+        background:
+          radial-gradient(64rem 42rem at 82% 8%, rgba(124, 80, 255, 0.2), transparent 62%),
+          radial-gradient(56rem 38rem at 12% 24%, rgba(79, 108, 255, 0.14), transparent 64%),
+          radial-gradient(54rem 38rem at 76% 68%, rgba(168, 85, 247, 0.11), transparent 65%),
+          radial-gradient(48rem 32rem at 22% 86%, rgba(56, 130, 246, 0.1), transparent 66%);
+      }
+
+      .bg-orb {
+        position: absolute;
+        border-radius: 999px;
+        filter: blur(90px);
+        opacity: 0.45;
+        will-change: transform;
+      }
+
+      .bg-orb-1 {
+        width: 34rem;
+        height: 34rem;
+        top: -8rem;
+        right: 6%;
+        background: radial-gradient(circle, rgba(145, 102, 255, 0.36) 0%, rgba(124, 80, 255, 0) 70%);
+        animation: driftA 26s ease-in-out infinite;
+      }
+
+      .bg-orb-2 {
+        width: 30rem;
+        height: 30rem;
+        top: 38%;
+        left: -10rem;
+        background: radial-gradient(circle, rgba(84, 121, 255, 0.28) 0%, rgba(56, 130, 246, 0) 72%);
+        animation: driftB 32s ease-in-out infinite;
+      }
+
+      .bg-orb-3 {
+        width: 28rem;
+        height: 28rem;
+        bottom: -8rem;
+        right: 18%;
+        background: radial-gradient(circle, rgba(190, 102, 255, 0.22) 0%, rgba(168, 85, 247, 0) 70%);
+        animation: driftA 28s ease-in-out infinite reverse;
+      }
+
+      @keyframes driftA {
+        0%,
+        100% {
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+        50% {
+          transform: translate3d(32px, 24px, 0) scale(1.08);
+        }
+      }
+
+      @keyframes driftB {
+        0%,
+        100% {
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+        50% {
+          transform: translate3d(38px, -28px, 0) scale(1.06);
+        }
+      }
+
+      /* Text gradients */
+      .grad-text {
+        background-image: linear-gradient(115deg, #ffffff 0%, #e4d8ff 46%, #a68aff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+      }
+
+      .grad-text-soft {
+        background-image: linear-gradient(110deg, #fafafa 0%, #ddd2ff 58%, #b39dff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
+      }
+
+      .grad-num {
+        background-image: linear-gradient(120deg, #c6b5ff 0%, #8e9dff 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        color: transparent;
       }
 
       a {
@@ -84,7 +179,7 @@
       }
 
       .container {
-        width: min(1120px, calc(100% - 48px));
+        width: min(1140px, calc(100% - 48px));
         margin: 0 auto;
       }
 
@@ -93,10 +188,10 @@
         position: sticky;
         top: 0;
         z-index: 40;
-        background: rgba(5, 5, 5, 0.72);
-        backdrop-filter: blur(18px) saturate(140%);
-        -webkit-backdrop-filter: blur(18px) saturate(140%);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        background: rgba(7, 7, 13, 0.62);
+        backdrop-filter: blur(20px) saturate(145%);
+        -webkit-backdrop-filter: blur(20px) saturate(145%);
+        border-bottom: 1px solid rgba(214, 206, 255, 0.08);
       }
 
       .topbar-inner {
@@ -109,9 +204,9 @@
 
       .brand {
         font-family: var(--font-display);
-        font-size: 1.25rem;
-        font-weight: 700;
-        letter-spacing: -0.02em;
+        font-size: 1.18rem;
+        font-weight: 400;
+        letter-spacing: 0.04em;
         white-space: nowrap;
         flex-shrink: 0;
       }
@@ -134,7 +229,7 @@
 
       .nav a:hover {
         color: var(--fg);
-        border-bottom-color: rgba(255, 255, 255, 0.35);
+        border-bottom-color: rgba(196, 178, 255, 0.5);
       }
 
       .btn-primary {
@@ -145,8 +240,8 @@
         min-height: 42px;
         padding: 10px 22px;
         border-radius: var(--radius-btn);
-        background: var(--accent);
-        color: #fafafa;
+        background: linear-gradient(125deg, #7c50ff 0%, #6f5cff 55%, #8b5cf6 100%);
+        color: #ffffff;
         font-family: var(--font-body);
         font-size: 0.92rem;
         font-weight: 600;
@@ -154,11 +249,12 @@
         flex-shrink: 0;
         border: 0;
         cursor: pointer;
-        transition: background-color 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 0 10px 28px -12px rgba(124, 80, 255, 0.6);
+        transition: filter 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
       }
 
       .btn-primary:hover {
-        background: var(--accent-hover);
+        filter: brightness(1.1);
       }
 
       .btn-primary:active {
@@ -178,21 +274,21 @@
         color: var(--fg-secondary);
         font-size: 0.92rem;
         padding: 10px 4px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.18);
+        border-bottom: 1px solid rgba(214, 206, 255, 0.24);
         white-space: nowrap;
         transition: color 160ms ease, border-color 160ms ease;
       }
 
       .text-link:hover {
         color: var(--fg);
-        border-bottom-color: rgba(255, 255, 255, 0.55);
+        border-bottom-color: rgba(214, 206, 255, 0.62);
       }
 
       /* Hero */
       .hero {
-        padding: 76px 0 88px;
+        padding: 80px 0 92px;
         display: grid;
-        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
         align-items: stretch;
         gap: 56px;
       }
@@ -206,20 +302,20 @@
       .hero-title {
         margin: 0;
         font-family: var(--font-display);
-        font-size: clamp(2.35rem, 4.4vw, 3.85rem);
-        font-weight: 700;
-        line-height: 1.08;
-        letter-spacing: -0.03em;
+        font-size: clamp(2.1rem, 3.8vw, 3.35rem);
+        font-weight: 400;
+        line-height: 1.14;
+        letter-spacing: 0.01em;
         text-wrap: balance;
-        max-width: 14ch;
+        max-width: 15ch;
       }
 
       .hero-desc {
-        margin: 24px 0 0;
+        margin: 26px 0 0;
         max-width: 50ch;
         font-size: 1.02rem;
         color: var(--fg-secondary);
-        line-height: 1.65;
+        line-height: 1.68;
       }
 
       .hero-actions {
@@ -231,7 +327,7 @@
       }
 
       .hero-meta {
-        margin-top: 20px;
+        margin-top: 22px;
         display: flex;
         flex-wrap: wrap;
         align-items: center;
@@ -251,10 +347,11 @@
         border-radius: var(--radius-panel);
         border: 1px solid var(--border);
         background:
-          radial-gradient(24rem 20rem at 50% 42%, rgba(124, 80, 255, 0.2), transparent 72%),
+          radial-gradient(24rem 20rem at 50% 38%, rgba(124, 80, 255, 0.28), transparent 72%),
+          radial-gradient(18rem 16rem at 20% 80%, rgba(79, 108, 255, 0.16), transparent 72%),
           var(--surface);
-        backdrop-filter: blur(22px) saturate(150%);
-        -webkit-backdrop-filter: blur(22px) saturate(150%);
+        backdrop-filter: blur(24px) saturate(150%);
+        -webkit-backdrop-filter: blur(24px) saturate(150%);
         display: flex;
         flex-direction: column;
         align-items: center;
@@ -264,11 +361,11 @@
       }
 
       .emblem {
-        width: 148px;
-        height: 148px;
+        width: 152px;
+        height: 152px;
         position: relative;
         z-index: 2;
-        filter: drop-shadow(0 20px 44px rgba(124, 80, 255, 0.28));
+        filter: drop-shadow(0 22px 48px rgba(124, 80, 255, 0.34));
       }
 
       .viz-wrap {
@@ -276,15 +373,15 @@
         left: 0;
         right: 0;
         bottom: 0;
-        height: 132px;
+        height: 136px;
         display: flex;
         align-items: flex-end;
         justify-content: space-between;
         gap: 6px;
         padding: 0 22px;
-        opacity: 0.24;
-        -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.35) 65%, transparent 100%);
-        mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.35) 65%, transparent 100%);
+        opacity: 0.28;
+        -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.38) 65%, transparent 100%);
+        mask-image: linear-gradient(to top, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0.38) 65%, transparent 100%);
         pointer-events: none;
       }
 
@@ -293,7 +390,7 @@
         min-width: 4px;
         height: 100%;
         border-radius: 4px 4px 0 0;
-        background: linear-gradient(to top, var(--accent), var(--accent-soft));
+        background: linear-gradient(to top, #7c50ff 0%, #9b7dff 60%, #7aa2ff 100%);
         transform-origin: bottom center;
         animation: barPulse 2.4s ease-in-out infinite;
         will-change: transform;
@@ -311,8 +408,8 @@
 
       /* Sections */
       .section {
-        padding: 72px 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 76px 0;
+        border-top: 1px solid rgba(214, 206, 255, 0.08);
       }
 
       .section-head {
@@ -320,21 +417,22 @@
         align-items: baseline;
         justify-content: space-between;
         gap: 24px;
-        margin-bottom: 40px;
+        margin-bottom: 42px;
       }
 
       .section-title {
         margin: 0;
         font-family: var(--font-display);
-        font-size: clamp(1.6rem, 2.8vw, 2.2rem);
-        font-weight: 700;
-        letter-spacing: -0.025em;
+        font-size: clamp(1.4rem, 2.5vw, 1.95rem);
+        font-weight: 400;
+        letter-spacing: 0.015em;
+        line-height: 1.2;
         text-wrap: balance;
       }
 
       .section-sub {
         margin: 0;
-        font-size: 0.92rem;
+        font-size: 0.93rem;
         color: var(--fg-muted);
       }
 
@@ -346,14 +444,18 @@
       }
 
       .card {
-        padding: 28px;
+        padding: 30px;
         border-radius: var(--radius-panel);
         border: 1px solid var(--border);
-        background: var(--surface-solid);
+        background:
+          radial-gradient(24rem 14rem at 0% 0%, rgba(124, 80, 255, 0.08), transparent 65%),
+          var(--surface-solid);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
         display: flex;
         flex-direction: column;
         justify-content: space-between;
-        min-height: 186px;
+        min-height: 188px;
       }
 
       .card-wide {
@@ -361,25 +463,26 @@
       }
 
       .card-index {
-        font-size: 0.82rem;
-        color: var(--accent-soft);
+        font-size: 0.84rem;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
         margin-bottom: 14px;
+        display: inline-block;
       }
 
       .card h3 {
         margin: 0;
-        font-family: var(--font-display);
-        font-size: 1.24rem;
+        font-family: var(--font-body);
+        font-size: 1.16rem;
         font-weight: 600;
-        letter-spacing: -0.015em;
+        letter-spacing: -0.01em;
       }
 
       .card p {
         margin: 10px 0 0;
-        font-size: 0.93rem;
+        font-size: 0.94rem;
         color: var(--fg-muted);
-        max-width: 52ch;
+        max-width: 54ch;
       }
 
       /* Auto-update flow */
@@ -390,37 +493,49 @@
       }
 
       .step {
-        padding-top: 20px;
+        padding-top: 22px;
         border-top: 1px solid var(--border-strong);
       }
 
       .step-num {
-        font-size: 0.84rem;
-        color: var(--accent-soft);
+        font-size: 0.86rem;
+        font-weight: 600;
         font-variant-numeric: tabular-nums;
         margin-bottom: 10px;
+        display: inline-block;
       }
 
       .step h3 {
         margin: 0;
-        font-family: var(--font-display);
-        font-size: 1.12rem;
+        font-family: var(--font-body);
+        font-size: 1.08rem;
         font-weight: 600;
       }
 
       .step p {
         margin: 8px 0 0;
-        font-size: 0.92rem;
+        font-size: 0.93rem;
         color: var(--fg-muted);
+      }
+
+      code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.86em;
+        color: var(--fg-secondary);
       }
 
       /* Live Release Summary */
       .release-panel {
-        margin-top: 48px;
-        padding: 28px;
+        margin-top: 50px;
+        padding: 30px;
         border-radius: var(--radius-panel);
         border: 1px solid var(--border);
-        background: var(--surface);
+        background:
+          radial-gradient(30rem 14rem at 100% 50%, rgba(124, 80, 255, 0.14), transparent 70%),
+          radial-gradient(22rem 12rem at 0% 100%, rgba(79, 108, 255, 0.1), transparent 72%),
+          var(--surface);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -434,12 +549,13 @@
       .release-heading {
         margin: 0;
         font-family: var(--font-display);
-        font-size: 1.2rem;
-        font-weight: 600;
+        font-size: 1.18rem;
+        font-weight: 400;
+        letter-spacing: 0.02em;
       }
 
       .release-meta {
-        margin: 8px 0 0;
+        margin: 10px 0 0;
         font-size: 0.88rem;
         color: var(--fg-muted);
         font-variant-numeric: tabular-nums;
@@ -447,7 +563,7 @@
 
       .release-notes {
         margin: 12px 0 0;
-        font-size: 0.9rem;
+        font-size: 0.91rem;
         color: var(--fg-secondary);
         max-width: 60ch;
         white-space: pre-line;
@@ -462,8 +578,8 @@
 
       /* Footer */
       .footer {
-        border-top: 1px solid rgba(255, 255, 255, 0.07);
-        padding: 36px 0 44px;
+        border-top: 1px solid rgba(214, 206, 255, 0.08);
+        padding: 38px 0 46px;
       }
 
       .footer-inner {
@@ -490,7 +606,7 @@
       @media (max-width: 900px) {
         .hero {
           grid-template-columns: 1fr;
-          padding: 48px 0 56px;
+          padding: 52px 0 60px;
           gap: 36px;
         }
 
@@ -541,8 +657,11 @@
         html {
           scroll-behavior: auto;
         }
+        .bg-orb,
         .viz-bar {
           animation: none;
+        }
+        .viz-bar {
           transform: scaleY(var(--max-s, 0.6));
         }
         *,
@@ -554,14 +673,20 @@
     </style>
   </head>
   <body>
+    <div class="bg-ambient" aria-hidden="true">
+      <div class="bg-orb bg-orb-1"></div>
+      <div class="bg-orb bg-orb-2"></div>
+      <div class="bg-orb bg-orb-3"></div>
+    </div>
+
     <header class="topbar">
       <div class="container topbar-inner">
-        <a href="#stazeni" class="brand">Velo</a>
+        <a href="#download" class="brand grad-text">Velo</a>
 
-        <nav class="nav" aria-label="Hlavní navigace">
-          <a href="#stazeni">Stažení</a>
-          <a href="#funkce">Funkce</a>
-          <a href="#aktualizace">Aktualizace</a>
+        <nav class="nav" aria-label="Primary navigation">
+          <a href="#download">Download</a>
+          <a href="#features">Features</a>
+          <a href="#updates">Updates</a>
           <a href="https://github.com/adamkubowich/VELO" rel="noopener noreferrer">GitHub</a>
         </nav>
 
@@ -571,17 +696,17 @@
           class="btn-primary"
           rel="noopener noreferrer"
         >
-          Stáhnout
+          Download
         </a>
       </div>
     </header>
 
     <main>
-      <section id="stazeni" class="container hero">
+      <section id="download" class="container hero">
         <div class="hero-copy">
-          <h1 class="hero-title">Hudební přehrávač v tekutém skle</h1>
+          <h1 class="hero-title grad-text">Liquid Glass Music Player</h1>
           <p class="hero-desc">
-            Velo spojuje streamování, vlastní soubory, synchronizované texty skladeb a přizpůsobitelný vzhled v jedné desktopové aplikaci pro Windows. Nainstaluj ho jednou a nové verze se budou stahovat samy.
+            Velo brings streaming, local music files, real-time synced lyrics, and a customizable interface into one desktop app for Windows. Install it once and new releases update automatically.
           </p>
 
           <div class="hero-actions">
@@ -596,7 +721,7 @@
                 <path d="m7 10 5 5 5-5" />
                 <path d="M5 21h14" />
               </svg>
-              <span id="hero-download-label">Stáhnout pro Windows</span>
+              <span id="hero-download-label">Download for Windows</span>
             </a>
 
             <a
@@ -604,18 +729,18 @@
               class="text-link"
               rel="noopener noreferrer"
             >
-              Všechna vydání
+              All releases
             </a>
           </div>
 
           <div class="hero-meta" id="hero-meta">
             <span>Windows 10 / 11</span>
             <span class="sep" aria-hidden="true">·</span>
-            <span id="meta-version">Načítám nejnovější verzi…</span>
+            <span id="meta-version">Loading latest version…</span>
             <span class="sep" aria-hidden="true" id="meta-size-sep" hidden>·</span>
             <span id="meta-size" hidden></span>
             <span class="sep" aria-hidden="true">·</span>
-            <span>Automatické aktualizace</span>
+            <span>Auto-updates included</span>
           </div>
         </div>
 
@@ -639,89 +764,89 @@
         </div>
       </section>
 
-      <section id="funkce" class="container section">
+      <section id="features" class="container section">
         <div class="section-head">
-          <h2 class="section-title">Co Velo umí</h2>
-          <p class="section-sub">Navrženo pro poslech bez zbytečného rozptylování.</p>
+          <h2 class="section-title grad-text-soft">What Velo Offers</h2>
+          <p class="section-sub">Built for focused listening without visual clutter.</p>
         </div>
 
         <div class="bento">
           <article class="card card-wide">
             <div>
-              <div class="card-index">01.</div>
-              <h3>Synchronizované texty skladeb</h3>
+              <div class="card-index grad-num">01.</div>
+              <h3 class="grad-text-soft">Synced Lyrics</h3>
               <p>
-                Automatické hledání textů z LRCLIB, Genius a KaraokeTexty.cz s možností úprav i celoobrazovkového režimu obalu alba.
+                Automatic lookup across LRCLIB, Genius, and KaraokeTexty.cz, with editable lyrics and a full-screen album cover mode.
               </p>
             </div>
           </article>
 
           <article class="card">
             <div>
-              <div class="card-index">02.</div>
-              <h3>Reaktivní vizualizér</h3>
+              <div class="card-index grad-num">02.</div>
+              <h3 class="grad-text-soft">Reactive Visualizer</h3>
               <p>
-                Plynulý vizualizér na pozadí textů, který se v režimu bez nalezeného textu roztáhne přes celou obrazovku s jemnou průhledností.
+                Smooth background visualizer that subtly spans the entire screen when no lyrics are found.
               </p>
             </div>
           </article>
 
           <article class="card">
             <div>
-              <div class="card-index">03.</div>
-              <h3>Playlisty a lokální hudba</h3>
+              <div class="card-index grad-num">03.</div>
+              <h3 class="grad-text-soft">Playlists &amp; Local Files</h3>
               <p>
-                Import playlistů z YouTube, přehrávání vlastních souborů a lokální ukládání knihovny i nastavení přímo v počítači.
+                Import playlists from YouTube, play local audio files, and keep your library stored safely on your computer.
               </p>
             </div>
           </article>
 
           <article class="card card-wide">
             <div>
-              <div class="card-index">04.</div>
-              <h3>Plně nastavitelný vzhled a zálohy</h3>
+              <div class="card-index grad-num">04.</div>
+              <h3 class="grad-text-soft">Custom Themes &amp; Backups</h3>
               <p>
-                Průhlednost skla, zaoblení, barva motivu, tónování obalu (cover tint) i vlastní pozadí. Vlastní presety a knihovnu snadno vyexportuješ do zálohy.
+                Tune glass opacity, corner roundness, accent colors, cover tint, and custom backgrounds. Save presets and export full backups anytime.
               </p>
             </div>
           </article>
         </div>
       </section>
 
-      <section id="aktualizace" class="container section">
+      <section id="updates" class="container section">
         <div class="section-head">
-          <h2 class="section-title">Jak fungují automatické aktualizace</h2>
-          <p class="section-sub">Jedna instalace, dál se o nové verze stará aplikace sama.</p>
+          <h2 class="section-title grad-text-soft">How Auto-Updates Work</h2>
+          <p class="section-sub">Install once and Velo keeps itself current.</p>
         </div>
 
         <div class="steps">
           <div class="step">
-            <div class="step-num">01.</div>
-            <h3>Nainstaluj jednou</h3>
+            <div class="step-num grad-num">01.</div>
+            <h3 class="grad-text-soft">Install once</h3>
             <p>
-              Stáhni standardní instalátor (soubor <code>.exe</code>) z tohoto webu. Velo si při instalaci připraví i potřebného pomocníka pro přehrávání.
+              Download the standard Windows installer (<code>.exe</code>) from this page. Velo also sets up the helper it needs for playback during installation.
             </p>
           </div>
           <div class="step">
-            <div class="step-num">02.</div>
-            <h3>Stahování na pozadí</h3>
+            <div class="step-num grad-num">02.</div>
+            <h3 class="grad-text-soft">Background downloads</h3>
             <p>
-              Krátce po spuštění a následně každé 4 hodiny Velo zkontroluje GitHub Releases a novou verzi tiše stáhne na pozadí.
+              Shortly after launch and every 4 hours, Velo checks GitHub Releases and quietly downloads any new version in the background.
             </p>
           </div>
           <div class="step">
-            <div class="step-num">03.</div>
-            <h3>Restart nebo další zavření</h3>
+            <div class="step-num grad-num">03.</div>
+            <h3 class="grad-text-soft">Restart when ready</h3>
             <p>
-              Po stažení nabídne okamžitý restart a aktualizaci, nebo se nová verze nainstaluje sama při příštím zavření aplikace.
+              Once ready, Velo offers to restart and update right away—or automatically installs the update the next time you close the app.
             </p>
           </div>
         </div>
 
         <div class="release-panel" id="release-panel">
           <div class="release-info">
-            <h3 class="release-heading" id="release-heading">Nejnovější vydání na GitHubu</h3>
-            <p class="release-meta" id="release-meta">Načítám informace z adamkubowich/VELO…</p>
+            <h3 class="release-heading grad-text-soft" id="release-heading">Latest GitHub Release</h3>
+            <p class="release-meta" id="release-meta">Loading release details from adamkubowich/VELO…</p>
             <p class="release-notes" id="release-notes" hidden></p>
           </div>
           <div class="release-actions">
@@ -731,14 +856,14 @@
               class="btn-primary"
               rel="noopener noreferrer"
             >
-              Stáhnout instalátor
+              Download installer
             </a>
             <a
               href="https://github.com/adamkubowich/VELO/releases/latest"
               class="text-link"
               rel="noopener noreferrer"
             >
-              Otevřít na GitHubu
+              View on GitHub
             </a>
           </div>
         </div>
@@ -749,16 +874,15 @@
       <div class="container footer-inner">
         <span>© 2026 Velo</span>
         <div class="footer-links">
-          <a href="https://github.com/adamkubowich/VELO/releases" rel="noopener noreferrer">Všechna vydání</a>
-          <a href="https://github.com/adamkubowich/VELO" rel="noopener noreferrer">Zdrojový kód</a>
-          <a href="https://github.com/adamkubowich/VELO/issues" rel="noopener noreferrer">Nahlásit chybu</a>
+          <a href="https://github.com/adamkubowich/VELO/releases" rel="noopener noreferrer">All releases</a>
+          <a href="https://github.com/adamkubowich/VELO" rel="noopener noreferrer">Source code</a>
+          <a href="https://github.com/adamkubowich/VELO/issues" rel="noopener noreferrer">Report an issue</a>
         </div>
       </div>
     </footer>
 
     <script>
       (function () {
-        // Subtle ambient visualizer bars for hero visual
         const vizWrap = document.getElementById('viz-wrap');
         if (vizWrap) {
           const count = 24;
@@ -803,22 +927,22 @@
 
         function formatBytes(bytes) {
           if (!bytes || !Number.isFinite(bytes)) return '';
-          return (bytes / (1024 * 1024)).toFixed(1).replace('.', ',') + ' MB';
+          return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
         }
 
         function formatDate(iso) {
           if (!iso) return '';
           const d = new Date(iso);
           if (Number.isNaN(d.getTime())) return '';
-          return d.toLocaleDateString('cs-CZ', {
-            day: 'numeric',
+          return d.toLocaleDateString('en-US', {
             month: 'long',
+            day: 'numeric',
             year: 'numeric',
           });
         }
 
         function showFallback(message) {
-          if (metaVersion) metaVersion.textContent = 'Nejnovější vydání na GitHubu';
+          if (metaVersion) metaVersion.textContent = 'Latest release on GitHub';
           if (releaseMeta) releaseMeta.textContent = message;
           setDownloadHref(FALLBACK_URL);
         }
@@ -826,7 +950,7 @@
         fetch(API_URL, { headers: { Accept: 'application/vnd.github+json' } })
           .then(function (res) {
             if (res.status === 404) {
-              showFallback('Zatím nebylo zveřejněno žádné vydání. Jakmile vyjde první release, objeví se tady automaticky.');
+              showFallback('No release has been published yet. Once your first release is live, it will appear here automatically.');
               return null;
             }
             if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -844,7 +968,7 @@
             if (installer && installer.browser_download_url) {
               setDownloadHref(installer.browser_download_url);
               if (heroDlLabel && version) {
-                heroDlLabel.textContent = 'Stáhnout Velo ' + version;
+                heroDlLabel.textContent = 'Download Velo ' + version;
               }
               const sizeStr = formatBytes(installer.size);
               if (sizeStr && metaSize && metaSizeSep) {
@@ -857,24 +981,24 @@
             }
 
             if (metaVersion) {
-              metaVersion.textContent = version ? 'Verze ' + version : 'Nejnovější verze';
+              metaVersion.textContent = version ? 'Version ' + version : 'Latest version';
             }
 
             if (releaseHeading) {
               releaseHeading.textContent = version
                 ? 'Velo ' + version
-                : 'Nejnovější vydání';
+                : 'Latest Release';
             }
 
             if (releaseMeta) {
               const parts = [];
               const dateStr = formatDate(release.published_at);
-              if (dateStr) parts.push('Vydáno ' + dateStr);
+              if (dateStr) parts.push('Released ' + dateStr);
               if (installer && installer.size) parts.push(formatBytes(installer.size));
               if (installer && installer.name) parts.push(installer.name);
               releaseMeta.textContent = parts.length
                 ? parts.join(' · ')
-                : 'Připraveno ke stažení z GitHub Releases.';
+                : 'Ready to download from GitHub Releases.';
             }
 
             if (releaseNotes && typeof release.body === 'string') {
@@ -886,7 +1010,7 @@
             }
           })
           .catch(function () {
-            showFallback('Nepodařilo se načíst detail vydání, tlačítko tě ale přesto vezme přímo na poslední verzi na GitHubu.');
+            showFallback('Could not load release details right now, but the download button still links directly to the latest GitHub release.');
           });
       })();
     </script>
