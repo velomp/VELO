@@ -453,6 +453,7 @@ export function LyricsView({
   const wholeScreenCoverUI = settings.wholeScreenCoverUI ?? true;
   const showWholeScreenUI = !wholeScreenCover || wholeScreenCoverUI;
   const noLyricsFound = !coverOnly && !loading && Boolean(error && !lyrics);
+  const centeredMirroredViz = noLyricsFound || (coverOnly && !wholeScreenCover);
   const coverTintEnabled = settings.coverTintEnabled ?? false;
   const coverTintActive = coverTintEnabled && !wholeScreenCover;
   const coverTintColor = settings.coverTintColor || '#ff4545';
@@ -1166,12 +1167,12 @@ export function LyricsView({
             layout
             transition={{ layout: slideTransition }}
             className={`flex flex-col items-center ${
-              noLyricsFound ? 'relative z-20' : ''
+              centeredMirroredViz ? 'relative z-20' : ''
             } ${
               wholeScreenCover ? 'justify-end' : 'justify-center'
             } min-h-0 py-1 ${
               coverOnly
-                ? `flex-1 w-full ${bottomVizEnabled && !wholeScreenCover ? 'pb-[98px] sm:pb-[112px]' : wholeScreenCover ? '' : 'pb-2'}`
+                ? `flex-1 w-full ${wholeScreenCover ? '' : 'pb-2'}`
                 : 'hidden lg:flex lg:w-[44%] lg:min-w-[330px] lg:shrink-0 lg:pr-10'
             }`}
             style={
@@ -1202,9 +1203,7 @@ export function LyricsView({
                     : 'min(100%, 420px)'
                   : scaleCover
                     ? coverOnly
-                      ? bottomVizEnabled
-                        ? 'min(100%, clamp(240px, min(calc(100vh - 380px), 52vw), 720px))'
-                        : 'min(100%, clamp(240px, min(calc(100vh - 280px), 52vw), 760px))'
+                      ? 'min(100%, clamp(240px, min(calc(100vh - 280px), 52vw), 760px))'
                       : 'min(100%, clamp(340px, min(calc(100vh - 320px), 34vw), 680px))'
                     : coverOnly
                       ? 'clamp(240px, calc(100vh - 280px), 390px)'
@@ -1861,7 +1860,7 @@ export function LyricsView({
             )}
           </AnimatePresence>
 
-          {/* Persistent Visualizer Overlay: sits at bottom-right under lyrics, glides to middle bottom in cover mode */}
+          {/* Persistent Visualizer Overlay: centered & mirrored in no-lyrics/cover mode; bottom in lyrics & whole-screen cover modes */}
           {bottomVizEnabled && showWholeScreenUI &&
             (() => {
               const bottomAlpha = Math.max(
@@ -1873,21 +1872,21 @@ export function LyricsView({
                 Math.min(1, (settings.lyricsVisualizerTopOpacity ?? 30) / 100)
               );
               const verticalMask = noLyricsFound
-                ? 'linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.45) 65%, rgba(0,0,0,0) 100%)'
-                : `linear-gradient(to top, rgba(0,0,0,${bottomAlpha}) 0%, rgba(0,0,0,${topAlpha}) 72%, rgba(0,0,0,0) 100%)`;
-              const horizontalMask = noLyricsFound
+                ? 'linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.65) 26%, rgba(0,0,0,1) 50%, rgba(0,0,0,0.65) 74%, rgba(0,0,0,0) 100%)'
+                : centeredMirroredViz
+                  ? `linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,${topAlpha}) 24%, rgba(0,0,0,${bottomAlpha}) 50%, rgba(0,0,0,${topAlpha}) 76%, rgba(0,0,0,0) 100%)`
+                  : `linear-gradient(to top, rgba(0,0,0,${bottomAlpha}) 0%, rgba(0,0,0,${topAlpha}) 72%, rgba(0,0,0,0) 100%)`;
+              const horizontalMask = centeredMirroredViz
                 ? 'none'
                 : 'linear-gradient(to right, rgba(0,0,0,0) 0%, #000 8%, #000 92%, rgba(0,0,0,0) 100%)';
               return (
                 <div
-                  className={`pointer-events-none absolute transition-[left,right,bottom,height,opacity] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    noLyricsFound
-                      ? 'z-0 left-0 right-0 bottom-0 h-[150px] sm:h-[200px]'
+                  className={`pointer-events-none absolute transition-[opacity,height] duration-[480ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                    centeredMirroredViz
+                      ? 'z-0 left-0 right-0 top-1/2 -translate-y-1/2 h-[220px] sm:h-[300px]'
                       : wholeScreenCover
                         ? 'z-10 bottom-2'
-                        : coverOnly
-                          ? 'z-10 h-[105px] sm:h-[125px] bottom-2.5 sm:bottom-3 left-[max(4%,calc(50%-440px))] right-[max(4%,calc(50%-440px))]'
-                          : 'z-10 h-[105px] sm:h-[125px] bottom-4 lg:bottom-6 left-1 right-1 lg:left-[44%] lg:right-5'
+                        : 'z-10 h-[105px] sm:h-[125px] bottom-4 lg:bottom-6 left-1 right-1 lg:left-[44%] lg:right-5'
                   }`}
                   aria-hidden="true"
                   style={{
@@ -1902,11 +1901,11 @@ export function LyricsView({
                             right: 'max(4%, calc(50% - clamp(220px, 44vh, 460px)))',
                           }
                         : {}),
-                    maskImage: noLyricsFound ? verticalMask : `${verticalMask}, ${horizontalMask}`,
-                    WebkitMaskImage: noLyricsFound
+                    maskImage: centeredMirroredViz ? verticalMask : `${verticalMask}, ${horizontalMask}`,
+                    WebkitMaskImage: centeredMirroredViz
                       ? verticalMask
                       : `${verticalMask}, ${horizontalMask}`,
-                    ...(noLyricsFound
+                    ...(centeredMirroredViz
                       ? {}
                       : {
                           maskComposite: 'intersect',
@@ -1924,7 +1923,7 @@ export function LyricsView({
                     coverColor={wholeScreenCover && tempCoverColor ? tempCoverColor : coverColor}
                     coverSecondaryColor={coverSecondaryColor}
                     sensitivity={settings.visualizerSensitivity}
-                    mirror={false}
+                    mirror={centeredMirroredViz}
                     minimal
                     disableAmbientWash
                   />

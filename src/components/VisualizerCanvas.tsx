@@ -198,7 +198,9 @@ export function VisualizerCanvas({
           const barCount = s.compact
             ? 24
             : s.minimal
-              ? Math.min(36, Math.max(20, Math.floor(w / 18)))
+              ? s.mirror
+                ? Math.min(72, Math.max(24, Math.floor(w / 22)))
+                : Math.min(36, Math.max(20, Math.floor(w / 18)))
               : Math.min(72, Math.max(36, Math.floor(w / 14)));
           const gap = s.compact ? 2 : s.minimal ? 6 : 5;
           const totalGap = gap * (barCount - 1);
