@@ -17,6 +17,7 @@ interface VisualizerCanvasProps {
   compact?: boolean;
   minimal?: boolean;
   disableAmbientWash?: boolean;
+  orbInnerRadiusRatio?: number;
   coverArt?: string;
   className?: string;
 }
@@ -45,6 +46,7 @@ export function VisualizerCanvas({
   compact = false,
   minimal = false,
   disableAmbientWash = false,
+  orbInnerRadiusRatio,
   className = 'w-full h-full',
 }: VisualizerCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -62,6 +64,7 @@ export function VisualizerCanvas({
     compact,
     minimal,
     disableAmbientWash,
+    orbInnerRadiusRatio,
   });
 
   stateRef.current = {
@@ -78,6 +81,7 @@ export function VisualizerCanvas({
     compact,
     minimal,
     disableAmbientWash,
+    orbInnerRadiusRatio,
   };
 
   useEffect(() => {
@@ -252,29 +256,36 @@ export function VisualizerCanvas({
         } else if (s.style === 'orb') {
           const cx = w / 2;
           const cy = h / 2;
-          const baseRadius = Math.min(w, h) * (s.compact ? 0.24 : 0.24);
+          const minDim = Math.min(w, h);
+          const hasCustomRadius = typeof s.orbInnerRadiusRatio === 'number' && s.orbInnerRadiusRatio > 0;
+          const baseRadius = minDim * (hasCustomRadius ? s.orbInnerRadiusRatio! : 0.24);
           const dynamicRadius = baseRadius;
+          const glowRadius = hasCustomRadius ? minDim * 0.5 : dynamicRadius * 2.05;
+          const spokeOffset = hasCustomRadius ? 5 : 6;
+          const maxSpokeLen = hasCustomRadius
+            ? Math.max(8, minDim * 0.49 - dynamicRadius - spokeOffset)
+            : baseRadius * (s.compact ? 0.65 : 0.88);
           const spokes = s.compact ? 42 : 96;
 
           // Ambient ring glow
           const glow = ctx.createRadialGradient(
             cx,
             cy,
-            dynamicRadius * 0.65,
+            dynamicRadius * (hasCustomRadius ? 0.82 : 0.65),
             cx,
             cy,
-            dynamicRadius * 2.05
+            glowRadius
           );
           glow.addColorStop(0, colorAt(0.2, 0.26 + frame.bass * 0.22));
           glow.addColorStop(0.6, colorAt(0.8, 0.08));
           glow.addColorStop(1, 'rgba(0,0,0,0)');
           ctx.fillStyle = glow;
           ctx.beginPath();
-          ctx.arc(cx, cy, dynamicRadius * 2.05, 0, Math.PI * 2);
+          ctx.arc(cx, cy, glowRadius, 0, Math.PI * 2);
           ctx.fill();
 
           // Smooth inner ring
-          ctx.strokeStyle = colorAt(0.3, 0.55);
+          ctx.strokeStyle = colorAt(0.3, hasCustomRadius ? 0.62 : 0.55);
           ctx.lineWidth = s.compact ? 1.5 : 2;
           ctx.beginPath();
           ctx.arc(cx, cy, dynamicRadius, 0, Math.PI * 2);
@@ -286,11 +297,11 @@ export function VisualizerCanvas({
             const bin = Math.floor((i / spokes) * 72);
             const sym = bin > 36 ? 72 - bin : bin;
             const mag = Math.min(1, (frame.frequency[sym] / 255) * s.sensitivity);
-            const len = mag * baseRadius * (s.compact ? 0.65 : 0.88);
+            const len = mag * maxSpokeLen;
             const x1 = cx + Math.cos(angle) * (dynamicRadius + 4);
             const y1 = cy + Math.sin(angle) * (dynamicRadius + 4);
-            const x2 = cx + Math.cos(angle) * (dynamicRadius + 6 + len);
-            const y2 = cy + Math.sin(angle) * (dynamicRadius + 6 + len);
+            const x2 = cx + Math.cos(angle) * (dynamicRadius + spokeOffset + len);
+            const y2 = cy + Math.sin(angle) * (dynamicRadius + spokeOffset + len);
 
             ctx.strokeStyle = colorAt(i / spokes, 0.55 + mag * 0.45);
             ctx.lineWidth = s.compact ? 1.6 : 3;

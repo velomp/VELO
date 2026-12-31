@@ -453,7 +453,9 @@ export function LyricsView({
   const wholeScreenCoverUI = settings.wholeScreenCoverUI ?? true;
   const showWholeScreenUI = !wholeScreenCover || wholeScreenCoverUI;
   const noLyricsFound = !coverOnly && !loading && Boolean(error && !lyrics);
-  const centeredMirroredViz = noLyricsFound || (coverOnly && !wholeScreenCover);
+  const orbAroundCover =
+    coverOnly && !wholeScreenCover && bottomVizEnabled && settings.visualizerStyle === 'orb';
+  const centeredMirroredViz = noLyricsFound || (coverOnly && !wholeScreenCover && !orbAroundCover);
   const coverTintEnabled = settings.coverTintEnabled ?? false;
   const coverTintActive = coverTintEnabled && !wholeScreenCover;
   const coverTintColor = settings.coverTintColor || '#ff4545';
@@ -1215,29 +1217,64 @@ export function LyricsView({
                     : 'clamp(6px, 1.8vh, 16px)',
               }}
             >
-            {/* Artwork (always strictly 1:1 square, hidden in whole screen cover mode since cover fills screen behind) */}
+            {/* Artwork (always strictly 1:1 square; transforms into a circle inside the orb visualizer in cover mode) */}
             {!wholeScreenCover && (
               <div className="w-full flex items-center justify-center shrink-0">
                 <div
+                  className="relative flex items-center justify-center aspect-square"
                   style={{
-                    width: scaleCover
-                      ? coverOnly && bottomVizEnabled
-                        ? 'min(100%, clamp(96px, calc(100vh - 410px), 720px))'
-                        : coverOnly
-                          ? 'min(100%, clamp(110px, calc(100vh - 335px), 760px))'
-                          : 'min(100%, clamp(110px, calc(100vh - 355px), 680px))'
-                      : coverOnly && bottomVizEnabled
-                        ? 'min(100%, clamp(96px, calc(100vh - 410px), 390px))'
-                        : 'min(100%, clamp(110px, calc(100vh - 335px), 390px))',
+                    width: orbAroundCover
+                      ? scaleCover
+                        ? 'min(100%, clamp(180px, calc(100vh - 300px), 760px))'
+                        : 'min(100%, clamp(180px, calc(100vh - 300px), 440px))'
+                      : scaleCover
+                        ? coverOnly && bottomVizEnabled
+                          ? 'min(100%, clamp(96px, calc(100vh - 410px), 720px))'
+                          : coverOnly
+                            ? 'min(100%, clamp(110px, calc(100vh - 335px), 760px))'
+                            : 'min(100%, clamp(110px, calc(100vh - 355px), 680px))'
+                        : coverOnly && bottomVizEnabled
+                          ? 'min(100%, clamp(96px, calc(100vh - 410px), 390px))'
+                          : 'min(100%, clamp(110px, calc(100vh - 335px), 390px))',
                   }}
                 >
-                  <Artwork
-                    src={currentTrack.artwork}
-                    alt={currentTrack.title}
-                    className="w-full aspect-square shadow-[0_28px_64px_-16px_rgba(0,0,0,0.65)]"
-                    rounded="rounded-2xl"
-                    imgStyle={coverTintStyle}
-                  />
+                  {orbAroundCover && (
+                    <div
+                      className="pointer-events-none absolute inset-0 z-0"
+                      aria-hidden="true"
+                    >
+                      <VisualizerCanvas
+                        isPlaying={isPlaying}
+                        isSynthetic={isSynthetic}
+                        currentTime={currentTime}
+                        style="orb"
+                        colorMode={settings.visualizerColorMode}
+                        accentColor={resolvedColors.visualizerColor}
+                        coverColor={coverColor}
+                        coverSecondaryColor={coverSecondaryColor}
+                        sensitivity={settings.visualizerSensitivity}
+                        mirror={false}
+                        orbInnerRadiusRatio={0.31}
+                        disableAmbientWash
+                      />
+                    </div>
+                  )}
+                  <div
+                    className={`relative z-10 aspect-square transition-[width,border-radius] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                      orbAroundCover ? 'w-[58%]' : 'w-full'
+                    }`}
+                  >
+                    <Artwork
+                      src={currentTrack.artwork}
+                      alt={currentTrack.title}
+                      className="w-full h-full aspect-square shadow-[0_28px_64px_-16px_rgba(0,0,0,0.65)] transition-[border-radius] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                      rounded={orbAroundCover ? 'rounded-full' : 'rounded-2xl'}
+                      imgStyle={{
+                        ...coverTintStyle,
+                        ...(orbAroundCover ? { borderRadius: '9999px' } : {}),
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
             )}
@@ -1860,8 +1897,8 @@ export function LyricsView({
             )}
           </AnimatePresence>
 
-          {/* Persistent Visualizer Overlay: centered & mirrored in no-lyrics/cover mode; bottom in lyrics & whole-screen cover modes */}
-          {bottomVizEnabled && showWholeScreenUI &&
+          {/* Persistent Visualizer Overlay: centered & mirrored in no-lyrics/cover mode; bottom in lyrics & whole-screen cover modes (hidden when orb wraps the round cover) */}
+          {bottomVizEnabled && showWholeScreenUI && !orbAroundCover &&
             (() => {
               const bottomAlpha = Math.max(
                 0,
