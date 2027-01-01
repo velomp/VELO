@@ -111,6 +111,9 @@ export interface ThemeSettings {
   gradientStart: string;
   gradientEnd: string;
   solidBackgroundColor: string;
+  gradientStartFromCover?: boolean;
+  gradientEndFromCover?: boolean;
+  solidBackgroundFromCover?: boolean;
   backgroundBlur: number; // 0 to 80 px
   backgroundDim: number; // 0 to 85 %
   glassOpacity: number; // 12 to 82 %

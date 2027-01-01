@@ -81,6 +81,9 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   gradientStart: '#0f172a',
   gradientEnd: '#1e1b4b',
   solidBackgroundColor: '#000000',
+  gradientStartFromCover: false,
+  gradientEndFromCover: false,
+  solidBackgroundFromCover: false,
   backgroundBlur: 38,
   backgroundDim: 48,
   glassOpacity: 36,
@@ -1096,6 +1099,9 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
       | 'wholeScreenCoverUI'
       | 'coverTintEnabled'
       | 'coverTintFromCover'
+      | 'gradientStartFromCover'
+      | 'gradientEndFromCover'
+      | 'solidBackgroundFromCover'
   ) => {
     if (typeof rawSettings?.[key] === 'boolean') {
       sanitized[key] = rawSettings[key] as boolean;
@@ -1135,6 +1141,9 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
   setBool('wholeScreenCoverUI');
   setBool('coverTintEnabled');
   setBool('coverTintFromCover');
+  setBool('gradientStartFromCover');
+  setBool('gradientEndFromCover');
+  setBool('solidBackgroundFromCover');
 
   if (typeof rawSettings.glassMode === 'string' && VALID_GLASS_MODES.has(rawSettings.glassMode)) {
     sanitized.glassMode = rawSettings.glassMode as ThemeSettings['glassMode'];

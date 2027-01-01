@@ -54,6 +54,7 @@ interface CustomizeViewProps {
   customBgUrl: string | null;
   currentCover?: string | null;
   coverAverageColor?: string | null;
+  coverSecondaryColor?: string | null;
   cacheStats: AudioCacheStats;
   onUpdateSettings: (patch: Partial<ThemeSettings>) => void;
   onSavePreset: (name: string) => void;
@@ -146,6 +147,7 @@ export function CustomizeView({
   customBgUrl,
   currentCover,
   coverAverageColor,
+  coverSecondaryColor,
   cacheStats,
   onUpdateSettings,
   onSavePreset,
@@ -1915,90 +1917,318 @@ export function CustomizeView({
           </div>
         )}
 
-        {settings.backgroundMode === 'gradient' && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl">
-            <label className="flex items-center justify-between gap-3 p-3 glass-panel-subtle cursor-pointer">
-              <div>
-                <div className="text-xs font-medium">{t.settings.startColor}</div>
-                <div className="text-xs font-mono-num" style={{ color: 'var(--fg-muted)' }}>
-                  {settings.gradientStart.toUpperCase()}
+        {settings.backgroundMode === 'gradient' && (() => {
+          const resolvedGradStart =
+            settings.gradientStartFromCover && coverAverageColor
+              ? coverAverageColor
+              : settings.gradientStart;
+          const resolvedGradEnd =
+            settings.gradientEndFromCover && (coverSecondaryColor || coverAverageColor)
+              ? (coverSecondaryColor || coverAverageColor)!
+              : settings.gradientEnd;
+          const endCoverPreview = coverSecondaryColor || coverAverageColor;
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
+              <div className="space-y-3 p-3.5 glass-panel-subtle">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium">{t.settings.startColor}</div>
+                    <div className="text-xs font-mono-num" style={{ color: 'var(--fg-muted)' }}>
+                      {settings.gradientStartFromCover
+                        ? `${t.lyrics.coverShort} · ${resolvedGradStart.toUpperCase()}`
+                        : settings.gradientStart.toUpperCase()}
+                    </div>
+                  </div>
+                  <input
+                    type="color"
+                    value={resolvedGradStart}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        gradientStart: e.target.value,
+                        gradientStartFromCover: false,
+                      })
+                    }
+                    className="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
+                  />
                 </div>
-              </div>
-              <input
-                type="color"
-                value={settings.gradientStart}
-                onChange={(e) => onUpdateSettings({ gradientStart: e.target.value })}
-                className="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
-              />
-            </label>
-            <label className="flex items-center justify-between gap-3 p-3 glass-panel-subtle cursor-pointer">
-              <div>
-                <div className="text-xs font-medium">{t.settings.endColor}</div>
-                <div className="text-xs font-mono-num" style={{ color: 'var(--fg-muted)' }}>
-                  {settings.gradientEnd.toUpperCase()}
-                </div>
-              </div>
-              <input
-                type="color"
-                value={settings.gradientEnd}
-                onChange={(e) => onUpdateSettings({ gradientEnd: e.target.value })}
-                className="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
-              />
-            </label>
-          </div>
-        )}
-
-        {settings.backgroundMode === 'solid' && (
-          <div className="space-y-4 max-w-xl">
-            <label className="flex items-center justify-between gap-3 p-3 glass-panel-subtle cursor-pointer">
-              <div>
-                <div className="text-xs font-medium">{t.settings.solidColorLabel}</div>
-                <div className="text-xs font-mono-num" style={{ color: 'var(--fg-muted)' }}>
-                  {(settings.solidBackgroundColor || '#000000').toUpperCase()}
-                </div>
-              </div>
-              <input
-                type="color"
-                value={settings.solidBackgroundColor || '#000000'}
-                onChange={(e) =>
-                  onUpdateSettings({ solidBackgroundColor: e.target.value })
-                }
-                className="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
-              />
-            </label>
-
-            <div className="flex flex-wrap items-center gap-2.5">
-              {SOLID_BG_SWATCHES.map((hex) => {
-                const selected =
-                  (settings.solidBackgroundColor || '#000000').toLowerCase() === hex.toLowerCase();
-                return (
+                <div className="flex flex-wrap items-center gap-2">
                   <button
-                    key={hex}
                     type="button"
-                    title={hex.toUpperCase()}
-                    aria-label={`${t.settings.solidColorLabel} ${hex.toUpperCase()}`}
-                    onClick={() => onUpdateSettings({ solidBackgroundColor: hex })}
-                    className="color-swatch keep-circle w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                    title={t.settings.coverAvgTitle}
+                    aria-label={t.settings.coverAvgTitle}
+                    onClick={() => onUpdateSettings({ gradientStartFromCover: true })}
+                    className="color-swatch keep-circle w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
                     style={
-                      selected
-                        ? { boxShadow: '0 0 0 2.5px var(--accent)' }
-                        : { boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.2)' }
+                      settings.gradientStartFromCover
+                        ? { boxShadow: `0 0 0 2px ${coverRingColor}` }
+                        : undefined
                     }
                   >
                     <span
-                      className={`${selected ? 'w-6.5 h-6.5' : 'w-7.5 h-7.5'} rounded-full transition-all border border-white/15`}
-                      style={{ backgroundColor: hex }}
-                    />
+                      className={`${settings.gradientStartFromCover ? 'w-5.5 h-5.5' : 'w-6.5 h-6.5'} rounded-full overflow-hidden flex items-center justify-center transition-all`}
+                      style={{ background: coverAverageColor || coverSwatchBg }}
+                    >
+                      {currentCover ? (
+                        <img
+                          src={currentCover}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-3 h-3 text-white drop-shadow" />
+                      )}
+                    </span>
                   </button>
-                );
-              })}
-            </div>
+                  {ACCENT_SWATCHES.map((swatch) => {
+                    const selected =
+                      !settings.gradientStartFromCover &&
+                      settings.gradientStart.toLowerCase() === swatch.value.toLowerCase();
+                    const swatchLabel = t.settings.swatches[swatch.name] || swatch.name;
+                    return (
+                      <button
+                        key={`grad-start-${swatch.name}`}
+                        type="button"
+                        title={`${t.settings.startColor}: ${swatchLabel}`}
+                        aria-label={`${t.settings.startColor}: ${swatchLabel}`}
+                        onClick={() =>
+                          onUpdateSettings({
+                            gradientStart: swatch.value,
+                            gradientStartFromCover: false,
+                          })
+                        }
+                        className="color-swatch keep-circle w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                        style={
+                          selected
+                            ? { boxShadow: `0 0 0 2px ${swatch.value}` }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className={`${selected ? 'w-5.5 h-5.5' : 'w-6.5 h-6.5'} rounded-full transition-all`}
+                          style={{ backgroundColor: swatch.value }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
-              {t.settings.solidColorHint}
-            </p>
-          </div>
-        )}
+              <div className="space-y-3 p-3.5 glass-panel-subtle">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-medium">{t.settings.endColor}</div>
+                    <div className="text-xs font-mono-num" style={{ color: 'var(--fg-muted)' }}>
+                      {settings.gradientEndFromCover
+                        ? `${t.lyrics.coverShort} · ${resolvedGradEnd.toUpperCase()}`
+                        : settings.gradientEnd.toUpperCase()}
+                    </div>
+                  </div>
+                  <input
+                    type="color"
+                    value={resolvedGradEnd}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        gradientEnd: e.target.value,
+                        gradientEndFromCover: false,
+                      })
+                    }
+                    className="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    title={t.settings.coverAvgTitle}
+                    aria-label={t.settings.coverAvgTitle}
+                    onClick={() => onUpdateSettings({ gradientEndFromCover: true })}
+                    className="color-swatch keep-circle w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                    style={
+                      settings.gradientEndFromCover
+                        ? { boxShadow: `0 0 0 2px ${endCoverPreview || 'var(--accent)'}` }
+                        : undefined
+                    }
+                  >
+                    <span
+                      className={`${settings.gradientEndFromCover ? 'w-5.5 h-5.5' : 'w-6.5 h-6.5'} rounded-full overflow-hidden flex items-center justify-center transition-all`}
+                      style={{ background: endCoverPreview || coverSwatchBg }}
+                    >
+                      {currentCover ? (
+                        <img
+                          src={currentCover}
+                          alt=""
+                          referrerPolicy="no-referrer"
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="w-3 h-3 text-white drop-shadow" />
+                      )}
+                    </span>
+                  </button>
+                  {ACCENT_SWATCHES.map((swatch) => {
+                    const selected =
+                      !settings.gradientEndFromCover &&
+                      settings.gradientEnd.toLowerCase() === swatch.value.toLowerCase();
+                    const swatchLabel = t.settings.swatches[swatch.name] || swatch.name;
+                    return (
+                      <button
+                        key={`grad-end-${swatch.name}`}
+                        type="button"
+                        title={`${t.settings.endColor}: ${swatchLabel}`}
+                        aria-label={`${t.settings.endColor}: ${swatchLabel}`}
+                        onClick={() =>
+                          onUpdateSettings({
+                            gradientEnd: swatch.value,
+                            gradientEndFromCover: false,
+                          })
+                        }
+                        className="color-swatch keep-circle w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                        style={
+                          selected
+                            ? { boxShadow: `0 0 0 2px ${swatch.value}` }
+                            : undefined
+                        }
+                      >
+                        <span
+                          className={`${selected ? 'w-5.5 h-5.5' : 'w-6.5 h-6.5'} rounded-full transition-all`}
+                          style={{ backgroundColor: swatch.value }}
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
+        {settings.backgroundMode === 'solid' && (() => {
+          const resolvedSolidBg =
+            settings.solidBackgroundFromCover && coverAverageColor
+              ? coverAverageColor
+              : settings.solidBackgroundColor || '#000000';
+          return (
+            <div className="space-y-4 max-w-2xl">
+              <label className="flex items-center justify-between gap-3 p-3 glass-panel-subtle cursor-pointer">
+                <div>
+                  <div className="text-xs font-medium">{t.settings.solidColorLabel}</div>
+                  <div className="text-xs font-mono-num" style={{ color: 'var(--fg-muted)' }}>
+                    {settings.solidBackgroundFromCover
+                      ? `${t.lyrics.coverShort} · ${resolvedSolidBg.toUpperCase()}`
+                      : (settings.solidBackgroundColor || '#000000').toUpperCase()}
+                  </div>
+                </div>
+                <input
+                  type="color"
+                  value={resolvedSolidBg}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      solidBackgroundColor: e.target.value,
+                      solidBackgroundFromCover: false,
+                    })
+                  }
+                  className="w-9 h-9 rounded-lg border-0 bg-transparent cursor-pointer"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  title={t.settings.coverAvgTitle}
+                  aria-label={t.settings.coverAvgTitle}
+                  onClick={() => onUpdateSettings({ solidBackgroundFromCover: true })}
+                  className="color-swatch keep-circle w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                  style={
+                    settings.solidBackgroundFromCover
+                      ? { boxShadow: `0 0 0 2.5px ${coverRingColor}` }
+                      : undefined
+                  }
+                >
+                  <span
+                    className={`${settings.solidBackgroundFromCover ? 'w-6.5 h-6.5' : 'w-7.5 h-7.5'} rounded-full overflow-hidden flex items-center justify-center transition-all`}
+                    style={{ background: coverAverageColor || coverSwatchBg }}
+                  >
+                    {currentCover ? (
+                      <img
+                        src={currentCover}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <ImageIcon className="w-3.5 h-3.5 text-white drop-shadow" />
+                    )}
+                  </span>
+                </button>
+                {SOLID_BG_SWATCHES.map((hex) => {
+                  const selected =
+                    !settings.solidBackgroundFromCover &&
+                    (settings.solidBackgroundColor || '#000000').toLowerCase() === hex.toLowerCase();
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      title={hex.toUpperCase()}
+                      aria-label={`${t.settings.solidColorLabel} ${hex.toUpperCase()}`}
+                      onClick={() =>
+                        onUpdateSettings({
+                          solidBackgroundColor: hex,
+                          solidBackgroundFromCover: false,
+                        })
+                      }
+                      className="color-swatch keep-circle w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                      style={
+                        selected
+                          ? { boxShadow: '0 0 0 2.5px var(--accent)' }
+                          : { boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.2)' }
+                      }
+                    >
+                      <span
+                        className={`${selected ? 'w-6.5 h-6.5' : 'w-7.5 h-7.5'} rounded-full transition-all border border-white/15`}
+                        style={{ backgroundColor: hex }}
+                      />
+                    </button>
+                  );
+                })}
+                {ACCENT_SWATCHES.map((swatch) => {
+                  const selected =
+                    !settings.solidBackgroundFromCover &&
+                    (settings.solidBackgroundColor || '#000000').toLowerCase() === swatch.value.toLowerCase();
+                  const swatchLabel = t.settings.swatches[swatch.name] || swatch.name;
+                  return (
+                    <button
+                      key={`solid-accent-${swatch.name}`}
+                      type="button"
+                      title={`${t.settings.solidColorLabel}: ${swatchLabel}`}
+                      aria-label={`${t.settings.solidColorLabel}: ${swatchLabel}`}
+                      onClick={() =>
+                        onUpdateSettings({
+                          solidBackgroundColor: swatch.value,
+                          solidBackgroundFromCover: false,
+                        })
+                      }
+                      className="color-swatch keep-circle w-9 h-9 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
+                      style={
+                        selected
+                          ? { boxShadow: `0 0 0 2.5px ${swatch.value}` }
+                          : undefined
+                      }
+                    >
+                      <span
+                        className={`${selected ? 'w-6.5 h-6.5' : 'w-7.5 h-7.5'} rounded-full transition-all`}
+                        style={{ backgroundColor: swatch.value }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <p className="text-xs" style={{ color: 'var(--fg-muted)' }}>
+                {t.settings.solidColorHint}
+              </p>
+            </div>
+          );
+        })()}
       </section>
 
       {/* Navigation Layout, Typography & Player Preferences */}

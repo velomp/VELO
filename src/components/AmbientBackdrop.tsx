@@ -6,6 +6,8 @@ interface AmbientBackdropProps {
   settings: ThemeSettings;
   currentCover?: string;
   customBgUrl?: string | null;
+  coverAverageColor?: string | null;
+  coverSecondaryColor?: string | null;
   isPlaying?: boolean;
 }
 
@@ -13,6 +15,8 @@ export function AmbientBackdrop({
   settings,
   currentCover,
   customBgUrl,
+  coverAverageColor,
+  coverSecondaryColor,
   isPlaying = true,
 }: AmbientBackdropProps) {
   const wallpaper =
@@ -39,11 +43,24 @@ export function AmbientBackdrop({
   const useWarp = settings.backgroundMode === 'cover' && settings.ambientCoverWarp && imageUrl && !imgFailed;
   const effectiveBlur = Math.max(useWarp ? 42 : 0, settings.backgroundBlur);
 
+  const resolvedSolidBg =
+    settings.solidBackgroundFromCover && coverAverageColor
+      ? coverAverageColor
+      : settings.solidBackgroundColor || '#000000';
+  const resolvedGradientStart =
+    settings.gradientStartFromCover && coverAverageColor
+      ? coverAverageColor
+      : settings.gradientStart;
+  const resolvedGradientEnd =
+    settings.gradientEndFromCover && (coverSecondaryColor || coverAverageColor)
+      ? (coverSecondaryColor || coverAverageColor)!
+      : settings.gradientEnd;
+
   if (settings.backgroundMode === 'solid') {
     return (
       <div
         className="fixed inset-0 z-0 overflow-hidden pointer-events-none select-none transition-colors duration-300"
-        style={{ backgroundColor: settings.solidBackgroundColor || '#000000' }}
+        style={{ backgroundColor: resolvedSolidBg }}
         aria-hidden="true"
       />
     );
@@ -61,7 +78,7 @@ export function AmbientBackdrop({
         <div
           className="absolute inset-0 transition-all duration-700"
           style={{
-            background: `radial-gradient(circle at 22% 18%, ${settings.gradientStart} 0%, transparent 55%), radial-gradient(circle at 82% 80%, ${settings.gradientEnd} 0%, transparent 58%), linear-gradient(145deg, ${settings.gradientStart}, ${settings.gradientEnd})`,
+            background: `radial-gradient(circle at 22% 18%, ${resolvedGradientStart} 0%, transparent 55%), radial-gradient(circle at 82% 80%, ${resolvedGradientEnd} 0%, transparent 58%), linear-gradient(145deg, ${resolvedGradientStart}, ${resolvedGradientEnd})`,
           }}
         />
       ) : useWarp && imageUrl ? (
