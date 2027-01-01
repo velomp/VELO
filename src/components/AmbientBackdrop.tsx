@@ -7,7 +7,6 @@ interface AmbientBackdropProps {
   currentCover?: string;
   customBgUrl?: string | null;
   coverAverageColor?: string | null;
-  coverSecondaryColor?: string | null;
   isPlaying?: boolean;
 }
 
@@ -16,7 +15,6 @@ export function AmbientBackdrop({
   currentCover,
   customBgUrl,
   coverAverageColor,
-  coverSecondaryColor,
   isPlaying = true,
 }: AmbientBackdropProps) {
   const wallpaper =
@@ -52,8 +50,8 @@ export function AmbientBackdrop({
       ? coverAverageColor
       : settings.gradientStart;
   const resolvedGradientEnd =
-    settings.gradientEndFromCover && (coverSecondaryColor || coverAverageColor)
-      ? (coverSecondaryColor || coverAverageColor)!
+    settings.gradientEndFromCover && coverAverageColor
+      ? coverAverageColor
       : settings.gradientEnd;
 
   if (settings.backgroundMode === 'solid') {

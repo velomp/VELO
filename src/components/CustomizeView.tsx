@@ -54,7 +54,6 @@ interface CustomizeViewProps {
   customBgUrl: string | null;
   currentCover?: string | null;
   coverAverageColor?: string | null;
-  coverSecondaryColor?: string | null;
   cacheStats: AudioCacheStats;
   onUpdateSettings: (patch: Partial<ThemeSettings>) => void;
   onSavePreset: (name: string) => void;
@@ -147,7 +146,6 @@ export function CustomizeView({
   customBgUrl,
   currentCover,
   coverAverageColor,
-  coverSecondaryColor,
   cacheStats,
   onUpdateSettings,
   onSavePreset,
@@ -1923,10 +1921,9 @@ export function CustomizeView({
               ? coverAverageColor
               : settings.gradientStart;
           const resolvedGradEnd =
-            settings.gradientEndFromCover && (coverSecondaryColor || coverAverageColor)
-              ? (coverSecondaryColor || coverAverageColor)!
+            settings.gradientEndFromCover && coverAverageColor
+              ? coverAverageColor
               : settings.gradientEnd;
-          const endCoverPreview = coverSecondaryColor || coverAverageColor;
           return (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
               <div className="space-y-3 p-3.5 glass-panel-subtle">
@@ -2045,13 +2042,13 @@ export function CustomizeView({
                     className="color-swatch keep-circle w-8 h-8 rounded-full flex items-center justify-center transition-transform hover:scale-105 cursor-pointer"
                     style={
                       settings.gradientEndFromCover
-                        ? { boxShadow: `0 0 0 2px ${endCoverPreview || 'var(--accent)'}` }
+                        ? { boxShadow: `0 0 0 2px ${coverRingColor}` }
                         : undefined
                     }
                   >
                     <span
                       className={`${settings.gradientEndFromCover ? 'w-5.5 h-5.5' : 'w-6.5 h-6.5'} rounded-full overflow-hidden flex items-center justify-center transition-all`}
-                      style={{ background: endCoverPreview || coverSwatchBg }}
+                      style={{ background: coverAverageColor || coverSwatchBg }}
                     >
                       {currentCover ? (
                         <img

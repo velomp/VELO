@@ -2680,7 +2680,6 @@ export default function App() {
         currentCover={currentTrack?.artwork}
         customBgUrl={customBgUrl}
         coverAverageColor={coverPalette?.primary || null}
-        coverSecondaryColor={coverPalette?.secondary || null}
         isPlaying={isPlaying}
       />
       <GlassDisplacementFilters
@@ -4363,7 +4362,6 @@ export default function App() {
                 customBgUrl={customBgUrl}
                 currentCover={currentTrack?.artwork || null}
                 coverAverageColor={coverPalette?.primary || null}
-                coverSecondaryColor={coverPalette?.secondary || null}
                 cacheStats={cacheStats}
                 onUpdateSettings={updateSettings}
                 onSavePreset={(name) => {
