@@ -4,7 +4,7 @@
   "description": "A customizable liquid-glass desktop music player for Windows.",
   "author": "adamkubowich",
   "private": true,
-  "version": "1.0.3",
+  "version": "1.0.4",
   "type": "module",
   "main": "electron-main.js",
   "scripts": {

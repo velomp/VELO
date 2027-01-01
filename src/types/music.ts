@@ -149,6 +149,7 @@ export interface ThemeSettings {
   wholeScreenCoverUI?: boolean;
   coverTintEnabled?: boolean;
   coverTintColor?: string;
+  coverTintFromCover?: boolean;
 }
 
 export interface CustomThemePreset {

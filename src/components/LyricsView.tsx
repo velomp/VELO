@@ -458,7 +458,11 @@ export function LyricsView({
   const centeredMirroredViz = noLyricsFound || (coverOnly && !wholeScreenCover && !orbAroundCover);
   const coverTintEnabled = settings.coverTintEnabled ?? false;
   const coverTintActive = coverTintEnabled && !wholeScreenCover;
-  const coverTintColor = settings.coverTintColor || '#ff4545';
+  const coverTintFromCover = settings.coverTintFromCover ?? false;
+  const coverTintColor =
+    coverTintFromCover && coverAverageColor
+      ? coverAverageColor
+      : settings.coverTintColor || '#ff4545';
   const coverTintRgb = useMemo(() => hexToRgb(coverTintColor), [coverTintColor]);
   const coverTintFilterId = `velo-cover-tint-${coverTintColor.replace(/[^a-f0-9]/gi, '').toLowerCase() || 'ff4545'}`;
   const coverTintStyle: CSSProperties | undefined = useMemo(
@@ -946,12 +950,49 @@ export function LyricsView({
                                   {t.lyrics.coverTintColor}
                                 </span>
                                 <span className="font-mono-num" style={{ color: 'var(--fg-muted)' }}>
-                                  {coverTintColor.toUpperCase()}
+                                  {coverTintFromCover
+                                    ? `${t.lyrics.coverShort} · ${coverTintColor.toUpperCase()}`
+                                    : coverTintColor.toUpperCase()}
                                 </span>
                               </div>
                               <div className="flex flex-wrap items-center gap-1">
+                                <button
+                                  type="button"
+                                  title={t.lyrics.coverTooltip}
+                                  aria-label={t.lyrics.coverTooltip}
+                                  onClick={() =>
+                                    onUpdateSettings({ coverTintFromCover: true })
+                                  }
+                                  className="color-swatch keep-circle w-5 h-5 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer shrink-0"
+                                  style={
+                                    coverTintFromCover
+                                      ? { boxShadow: `0 0 0 1.5px ${coverAverageColor || 'var(--accent)'}` }
+                                      : undefined
+                                  }
+                                >
+                                  <span
+                                    className={`${coverTintFromCover ? 'w-3 h-3' : 'w-3.5 h-3.5'} rounded-full overflow-hidden flex items-center justify-center transition-all`}
+                                    style={{
+                                      background:
+                                        coverAverageColor ||
+                                        'conic-gradient(from 135deg, #7c50ff, #508bff, #caffe9, #faff6e, #fbcaff, #7c50ff)',
+                                    }}
+                                  >
+                                    {currentTrack?.artwork ? (
+                                      <img
+                                        src={currentTrack.artwork}
+                                        alt=""
+                                        referrerPolicy="no-referrer"
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      <ImageIcon className="w-2.5 h-2.5 text-white drop-shadow" />
+                                    )}
+                                  </span>
+                                </button>
                                 {ACCENT_SWATCHES.map((swatch) => {
                                   const selected =
+                                    !coverTintFromCover &&
                                     coverTintColor.toLowerCase() === swatch.value.toLowerCase();
                                   const swatchLabel = t.settings.swatches[swatch.name] || swatch.name;
                                   return (
@@ -961,7 +1002,10 @@ export function LyricsView({
                                       title={`${t.lyrics.coverTintColor}: ${swatchLabel}`}
                                       aria-label={`${t.lyrics.coverTintColor}: ${swatchLabel}`}
                                       onClick={() =>
-                                        onUpdateSettings({ coverTintColor: swatch.value })
+                                        onUpdateSettings({
+                                          coverTintColor: swatch.value,
+                                          coverTintFromCover: false,
+                                        })
                                       }
                                       className="color-swatch keep-circle w-5 h-5 rounded-full flex items-center justify-center transition-transform hover:scale-110 cursor-pointer shrink-0"
                                       style={
@@ -981,7 +1025,10 @@ export function LyricsView({
                                   type="color"
                                   value={coverTintColor}
                                   onChange={(e) =>
-                                    onUpdateSettings({ coverTintColor: e.target.value })
+                                    onUpdateSettings({
+                                      coverTintColor: e.target.value,
+                                      coverTintFromCover: false,
+                                    })
                                   }
                                   title={t.lyrics.coverTintColor}
                                   aria-label={t.lyrics.coverTintColor}

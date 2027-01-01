@@ -119,6 +119,7 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   wholeScreenCoverUI: true,
   coverTintEnabled: false,
   coverTintColor: '#ff4545',
+  coverTintFromCover: false,
 };
 
 export function hexToRgb(hex: string): { r: number; g: number; b: number } {
@@ -1094,6 +1095,7 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
       | 'wholeScreenCover'
       | 'wholeScreenCoverUI'
       | 'coverTintEnabled'
+      | 'coverTintFromCover'
   ) => {
     if (typeof rawSettings?.[key] === 'boolean') {
       sanitized[key] = rawSettings[key] as boolean;
@@ -1132,6 +1134,7 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
   setBool('wholeScreenCover');
   setBool('wholeScreenCoverUI');
   setBool('coverTintEnabled');
+  setBool('coverTintFromCover');
 
   if (typeof rawSettings.glassMode === 'string' && VALID_GLASS_MODES.has(rawSettings.glassMode)) {
     sanitized.glassMode = rawSettings.glassMode as ThemeSettings['glassMode'];
