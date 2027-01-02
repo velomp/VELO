@@ -3297,6 +3297,7 @@ interface SoundCloudRawTrack {
   policy?: string;
   genre?: string;
   artwork_url?: string;
+  track_authorization?: string;
   playback_count?: number;
   created_at?: string;
   user?: {
@@ -5123,6 +5124,7 @@ app.get('/api/capabilities', async (req: Request, res: Response) => {
   res.json({
     localYouTubeAudio: Boolean(ytDlp) || Boolean(nativeOk),
     hasYtDlp: Boolean(ytDlp),
+    hasFfmpeg: Boolean(await detectFfmpeg()),
     canInstallYtDlp: process.platform === 'win32' && !ytDlp && isLoopbackRequest(req),
     pending,
   });
@@ -5662,6 +5664,577 @@ app.get('/api/youtube/audio/:videoId', async (req: Request, res: Response) => {
   } finally {
     if (bgCacheTimer) clearTimeout(bgCacheTimer);
     req.off('close', onClose);
+  }
+});
+
+// ---------- TRACK DOWNLOAD WITH QUALITY & EMBEDDED METADATA ----------
+
+let cachedFfmpeg: string | null | undefined = undefined;
+let ffmpegDetectPromise: Promise<string | null> | null = null;
+let lastFfmpegMissAt = 0;
+
+function getWindowsFfmpegPaths(): string[] {
+  const candidates: string[] = [];
+  const localAppData = process.env.LOCALAPPDATA || '';
+  const userProfile = process.env.USERPROFILE || '';
+  const programData = process.env.ProgramData || 'C:\\ProgramData';
+  const programFiles = process.env.ProgramFiles || 'C:\\Program Files';
+  const portableDir = process.env.PORTABLE_EXECUTABLE_DIR || '';
+  const execDir = path.dirname(process.execPath);
+
+  if (portableDir) candidates.push(path.join(portableDir, 'ffmpeg.exe'));
+  candidates.push(path.join(execDir, 'ffmpeg.exe'));
+  candidates.push(path.join(process.cwd(), 'ffmpeg.exe'));
+  candidates.push(path.join(__dirname, 'ffmpeg.exe'));
+  if (localAppData) {
+    candidates.push(path.join(localAppData, 'Velo', 'ffmpeg.exe'));
+    candidates.push(path.join(localAppData, 'Microsoft', 'WinGet', 'Links', 'ffmpeg.exe'));
+  }
+  if (userProfile) {
+    candidates.push(path.join(userProfile, 'scoop', 'shims', 'ffmpeg.exe'));
+    candidates.push(path.join(userProfile, 'bin', 'ffmpeg.exe'));
+  }
+  if (programData) {
+    candidates.push(path.join(programData, 'chocolatey', 'bin', 'ffmpeg.exe'));
+  }
+  if (programFiles) {
+    candidates.push(path.join(programFiles, 'ffmpeg', 'bin', 'ffmpeg.exe'));
+  }
+  return [...new Set(candidates)].filter((p) => {
+    try {
+      return fs.existsSync(p);
+    } catch {
+      return false;
+    }
+  });
+}
+
+async function detectFfmpeg(): Promise<string | null> {
+  if (cachedFfmpeg) return cachedFfmpeg;
+  if (cachedFfmpeg === null && Date.now() - lastFfmpegMissAt < 20_000) return null;
+  if (ffmpegDetectPromise) return ffmpegDetectPromise;
+
+  const candidates = [...getWindowsFfmpegPaths(), 'ffmpeg', 'ffmpeg.exe'];
+  ffmpegDetectPromise = (async () => {
+    for (const bin of candidates) {
+      const ok = await probeCommand(bin, ['-version'], 5000);
+      if (ok) {
+        cachedFfmpeg = bin;
+        return bin;
+      }
+    }
+    cachedFfmpeg = null;
+    lastFfmpegMissAt = Date.now();
+    return null;
+  })().finally(() => {
+    ffmpegDetectPromise = null;
+  });
+  return ffmpegDetectPromise;
+}
+
+function encodeSynchsafeInt(val: number): Buffer {
+  return Buffer.from([
+    (val >> 21) & 0x7f,
+    (val >> 14) & 0x7f,
+    (val >> 7) & 0x7f,
+    val & 0x7f,
+  ]);
+}
+
+function buildId3TextFrame(id: string, value: string): Buffer | null {
+  const clean = value.trim();
+  if (!clean) return null;
+  const bom = Buffer.from([0xff, 0xfe]);
+  const textBytes = Buffer.from(clean, 'utf16le');
+  const payload = Buffer.concat([Buffer.from([0x01]), bom, textBytes]); // 0x01 = UTF-16 with BOM
+  const header = Buffer.alloc(10);
+  header.write(id, 0, 4, 'ascii');
+  header.writeUInt32BE(payload.length, 4);
+  header.writeUInt16BE(0, 8);
+  return Buffer.concat([header, payload]);
+}
+
+function buildId3ApicFrame(imageBuf: Buffer, mimeType: string): Buffer {
+  const safeMime = mimeType.toLowerCase().includes('png') ? 'image/png' : 'image/jpeg';
+  const payload = Buffer.concat([
+    Buffer.from([0x00]), // ISO-8859-1 encoding for mime/desc
+    Buffer.from(safeMime, 'ascii'),
+    Buffer.from([0x00]), // null terminator for mime
+    Buffer.from([0x03]), // picture type: Front cover
+    Buffer.from([0x00]), // empty description null terminator
+    imageBuf,
+  ]);
+  const header = Buffer.alloc(10);
+  header.write('APIC', 0, 4, 'ascii');
+  header.writeUInt32BE(payload.length, 4);
+  header.writeUInt16BE(0, 8);
+  return Buffer.concat([header, payload]);
+}
+
+function stripExistingId3v2(buf: Buffer): Buffer {
+  if (buf.length < 10 || buf.toString('ascii', 0, 3) !== 'ID3') return buf;
+  const size =
+    ((buf[6] & 0x7f) << 21) |
+    ((buf[7] & 0x7f) << 14) |
+    ((buf[8] & 0x7f) << 7) |
+    (buf[9] & 0x7f);
+  const offset = 10 + size;
+  return offset < buf.length ? buf.subarray(offset) : buf;
+}
+
+function applyPureNodeId3v2(
+  mp3Buf: Buffer,
+  meta: { title: string; artist: string; album: string },
+  cover?: { data: Buffer; mime: string } | null
+): Buffer {
+  const frames: Buffer[] = [];
+  const tit2 = buildId3TextFrame('TIT2', meta.title);
+  const tpe1 = buildId3TextFrame('TPE1', meta.artist);
+  const talb = buildId3TextFrame('TALB', meta.album);
+  if (tit2) frames.push(tit2);
+  if (tpe1) frames.push(tpe1);
+  if (talb) frames.push(talb);
+  if (cover && cover.data.length > 0 && cover.data.length < 10 * 1024 * 1024) {
+    frames.push(buildId3ApicFrame(cover.data, cover.mime));
+  }
+  if (frames.length === 0) return mp3Buf;
+  const body = Buffer.concat(frames);
+  const header = Buffer.alloc(10);
+  header.write('ID3', 0, 3, 'ascii');
+  header[3] = 3; // ID3v2.3
+  header[4] = 0;
+  header[5] = 0;
+  encodeSynchsafeInt(body.length).copy(header, 6);
+  return Buffer.concat([header, body, stripExistingId3v2(mp3Buf)]);
+}
+
+function sanitizeDownloadFilename(raw: string): string {
+  return (
+    raw
+      .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 120) || 'Velo Track'
+  );
+}
+
+function toAsciiFallbackName(name: string): string {
+  const ascii = name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7e]+/g, '')
+    .replace(/["\\]/g, '')
+    .trim();
+  return ascii || 'Velo Track';
+}
+
+async function fetchPublicBufferWithLimit(
+  initialUrl: string,
+  extraHeaders: Record<string, string>,
+  maxBytes: number,
+  timeoutMs: number
+): Promise<{ data: Buffer; contentType: string }> {
+  let targetUrl = initialUrl;
+  let upstream: globalThis.Response | null = null;
+  for (let i = 0; i < 4; i++) {
+    await assertPublicHttpsUrl(targetUrl);
+    const r = await fetchWithTimeout(
+      targetUrl,
+      { headers: { 'User-Agent': USER_AGENT, ...extraHeaders }, redirect: 'manual' },
+      timeoutMs
+    );
+    if (r.status >= 300 && r.status < 400) {
+      const location = r.headers.get('location');
+      if (!location) break;
+      targetUrl = new URL(location, targetUrl).toString();
+      continue;
+    }
+    upstream = r;
+    break;
+  }
+  if (!upstream || !upstream.ok) {
+    throw new Error(`Upstream request failed (${upstream?.status || 'no response'})`);
+  }
+  const declaredLen = Number(upstream.headers.get('content-length') || 0);
+  if (declaredLen > maxBytes) {
+    throw new Error('File exceeds size limit');
+  }
+  const reader = upstream.body?.getReader();
+  if (!reader) throw new Error('Empty upstream response');
+  const chunks: Buffer[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await readWithInactivityTimeout(reader, timeoutMs);
+    if (done) break;
+    if (value) {
+      total += value.byteLength;
+      if (total > maxBytes) {
+        reader.cancel().catch(() => {});
+        throw new Error('File exceeds size limit');
+      }
+      chunks.push(Buffer.from(value));
+    }
+  }
+  return {
+    data: Buffer.concat(chunks),
+    contentType: upstream.headers.get('content-type') || 'application/octet-stream',
+  };
+}
+
+function runFfmpeg(bin: string, args: string[], timeoutMs = 120_000): Promise<void> {
+  return new Promise((resolve, reject) => {
+    let stderr = '';
+    let settled = false;
+    const child = spawn(bin, args, { stdio: ['ignore', 'ignore', 'pipe'], windowsHide: true });
+    const timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try {
+          child.kill('SIGKILL');
+        } catch {
+          // ignore
+        }
+        reject(new Error('Audio conversion timed out'));
+      }
+    }, timeoutMs);
+    child.stderr.on('data', (chunk: Buffer) => {
+      if (stderr.length < 2500) stderr += chunk.toString('utf8');
+    });
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      if (settled) return;
+      settled = true;
+      if (code === 0) resolve();
+      else reject(new Error(stderr.trim().slice(-300) || `ffmpeg exited with code ${code}`));
+    });
+  });
+}
+
+function unwrapCoverUrl(rawUrl: string): string | null {
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith('/api/image-proxy?')) {
+    try {
+      const parsed = new URL(trimmed, 'http://localhost');
+      const inner = parsed.searchParams.get('url');
+      return inner && inner.startsWith('https://') ? inner : null;
+    } catch {
+      return null;
+    }
+  }
+  return trimmed.startsWith('https://') ? trimmed : null;
+}
+
+const DOWNLOAD_PROFILES: Record<
+  string,
+  { ext: string; mime: string; codecArgs: string[]; supportsAttachedPic: boolean }
+> = {
+  'mp3-320': {
+    ext: 'mp3',
+    mime: 'audio/mpeg',
+    codecArgs: ['-c:a', 'libmp3lame', '-b:a', '320k', '-id3v2_version', '3'],
+    supportsAttachedPic: true,
+  },
+  'mp3-192': {
+    ext: 'mp3',
+    mime: 'audio/mpeg',
+    codecArgs: ['-c:a', 'libmp3lame', '-b:a', '192k', '-id3v2_version', '3'],
+    supportsAttachedPic: true,
+  },
+  'mp3-128': {
+    ext: 'mp3',
+    mime: 'audio/mpeg',
+    codecArgs: ['-c:a', 'libmp3lame', '-b:a', '128k', '-id3v2_version', '3'],
+    supportsAttachedPic: true,
+  },
+  'm4a-256': {
+    ext: 'm4a',
+    mime: 'audio/mp4',
+    codecArgs: ['-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart'],
+    supportsAttachedPic: true,
+  },
+  flac: {
+    ext: 'flac',
+    mime: 'audio/flac',
+    codecArgs: ['-c:a', 'flac', '-compression_level', '5'],
+    supportsAttachedPic: true,
+  },
+};
+
+app.post('/api/download-track', async (req: Request, res: Response) => {
+  const body = (req.body || {}) as {
+    youtubeId?: string;
+    audiusId?: string;
+    soundcloudId?: string;
+    previewUrl?: string;
+    title?: string;
+    artist?: string;
+    album?: string;
+    coverUrl?: string;
+    quality?: string;
+  };
+
+  const qualityKey =
+    typeof body.quality === 'string' && Object.prototype.hasOwnProperty.call(DOWNLOAD_PROFILES, body.quality)
+      ? body.quality
+      : 'mp3-320';
+  const profile = DOWNLOAD_PROFILES[qualityKey];
+
+  const title = String(body.title || 'Unknown Title').trim().slice(0, 200);
+  const artist = String(body.artist || 'Unknown Artist').trim().slice(0, 200);
+  const album = String(body.album || '').trim().slice(0, 200);
+
+  const youtubeId =
+    typeof body.youtubeId === 'string' && /^[A-Za-z0-9_-]{6,20}$/.test(body.youtubeId)
+      ? body.youtubeId
+      : null;
+  const audiusId =
+    typeof body.audiusId === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(body.audiusId)
+      ? body.audiusId
+      : null;
+  const soundcloudId =
+    typeof body.soundcloudId === 'string' && /^\d{1,20}$/.test(body.soundcloudId)
+      ? body.soundcloudId
+      : null;
+  const previewUrl =
+    typeof body.previewUrl === 'string' && body.previewUrl.startsWith('https://')
+      ? body.previewUrl
+      : null;
+
+  if (!youtubeId && !audiusId && !soundcloudId && !previewUrl) {
+    res.status(400).json({ error: 'No downloadable audio source found for this track.' });
+    return;
+  }
+
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'velo-dl-'));
+  const cleanup = () => {
+    try {
+      fs.rmSync(tempDir, { recursive: true, force: true });
+    } catch {
+      // ignore
+    }
+  };
+
+  try {
+    const ffmpegBin = await detectFfmpeg();
+    let inputPath: string | null = null;
+    let inputUrl: string | null = null;
+    let inputMime = 'audio/mpeg';
+
+    // 1. Resolve and download cover art (best-effort)
+    let coverData: { data: Buffer; mime: string } | null = null;
+    let coverPath: string | null = null;
+    const resolvedCoverUrl = typeof body.coverUrl === 'string' ? unwrapCoverUrl(body.coverUrl) : null;
+    if (resolvedCoverUrl) {
+      try {
+        const fetched = await fetchPublicBufferWithLimit(resolvedCoverUrl, {}, 10 * 1024 * 1024, 9000);
+        if (fetched.contentType.toLowerCase().startsWith('image/')) {
+          coverData = { data: fetched.data, mime: fetched.contentType };
+          const imgExt = fetched.contentType.includes('png')
+            ? '.png'
+            : fetched.contentType.includes('webp')
+              ? '.webp'
+              : '.jpg';
+          coverPath = path.join(tempDir, `cover${imgExt}`);
+          fs.writeFileSync(coverPath, fetched.data);
+        }
+      } catch {
+        coverData = null;
+        coverPath = null;
+      }
+    }
+
+    // 2. Resolve audio source
+    const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
+    if (youtubeId) {
+      const cachedFile = getValidCachedYtFile(youtubeId);
+      if (cachedFile) {
+        inputPath = cachedFile.filePath;
+        inputMime = cachedFile.mimeType;
+      } else {
+        let resolved = await resolveYouTubeAudioNative(youtubeId, undefined, false).then((r) => r.audio);
+        if (!resolved) {
+          const ytDlp = await detectYtDlp();
+          if (ytDlp) {
+            resolved = await resolveYouTubeAudioViaYtDlp(ytDlp, youtubeId).catch(() => null);
+          }
+        }
+        if (!resolved?.url) {
+          throw new Error('Could not resolve YouTube audio stream for download.');
+        }
+        const dl = await fetchPublicBufferWithLimit(resolved.url, resolved.headers || {}, MAX_AUDIO_BYTES, 45_000);
+        inputMime = resolved.mimeType || dl.contentType;
+        const ext = inputMime.includes('webm') ? '.webm' : inputMime.includes('mp4') ? '.m4a' : '.mp3';
+        inputPath = path.join(tempDir, `input${ext}`);
+        fs.writeFileSync(inputPath, dl.data);
+      }
+    } else if (audiusId) {
+      const host = await getAudiusHost();
+      const streamUrl = `${host}/v1/tracks/${encodeURIComponent(audiusId)}/stream?app_name=VeloPlayer`;
+      const dl = await fetchPublicBufferWithLimit(streamUrl, {}, MAX_AUDIO_BYTES, 45_000);
+      inputMime = dl.contentType;
+      const ext = inputMime.includes('mp4') ? '.m4a' : inputMime.includes('flac') ? '.flac' : '.mp3';
+      inputPath = path.join(tempDir, `input${ext}`);
+      fs.writeFileSync(inputPath, dl.data);
+    } else if (soundcloudId) {
+      let clientId = await getSoundCloudClientId(false);
+      if (!clientId) throw new Error('SoundCloud unavailable');
+      let metaRes = await fetchWithTimeout(
+        `https://api-v2.soundcloud.com/tracks/${encodeURIComponent(soundcloudId)}?client_id=${encodeURIComponent(clientId)}`,
+        {},
+        8000
+      );
+      if (metaRes.status === 401 || metaRes.status === 403) {
+        clientId = await getSoundCloudClientId(true);
+        if (!clientId) throw new Error('SoundCloud unavailable');
+        metaRes = await fetchWithTimeout(
+          `https://api-v2.soundcloud.com/tracks/${encodeURIComponent(soundcloudId)}?client_id=${encodeURIComponent(clientId)}`,
+          {},
+          8000
+        );
+      }
+      if (!metaRes.ok) throw new Error('SoundCloud metadata unavailable');
+      const scTrack = (await metaRes.json()) as SoundCloudRawTrack;
+      const transcodings = scTrack.media?.transcodings || [];
+      const progressive = transcodings.find(
+        (tr) => !tr.snipped && tr.url && tr.format?.protocol === 'progressive'
+      );
+      const hls =
+        transcodings.find(
+          (tr) => !tr.snipped && tr.url && tr.format?.protocol === 'hls' && tr.format?.mime_type?.includes('mp4')
+        ) || transcodings.find((tr) => tr.url && tr.format?.protocol === 'hls');
+
+      const chosen = progressive || hls;
+      if (!chosen?.url) throw new Error('No SoundCloud stream available.');
+      const transUrl = new URL(chosen.url);
+      transUrl.searchParams.set('client_id', clientId);
+      if (scTrack.track_authorization) {
+        transUrl.searchParams.set('track_authorization', scTrack.track_authorization);
+      }
+      const streamRes = await fetchWithTimeout(transUrl.toString(), {}, 8000);
+      if (!streamRes.ok) throw new Error('SoundCloud stream resolution failed.');
+      const streamJson = (await streamRes.json()) as { url?: string };
+      if (!streamJson.url || !streamJson.url.startsWith('https://')) {
+        throw new Error('Invalid SoundCloud stream URL.');
+      }
+      await assertPublicHttpsUrl(streamJson.url);
+
+      if (progressive) {
+        const dl = await fetchPublicBufferWithLimit(streamJson.url, {}, MAX_AUDIO_BYTES, 45_000);
+        inputMime = dl.contentType;
+        inputPath = path.join(tempDir, 'input.mp3');
+        fs.writeFileSync(inputPath, dl.data);
+      } else if (ffmpegBin) {
+        inputUrl = streamJson.url;
+      } else {
+        throw new Error('ffmpeg is required to download SoundCloud HLS streams.');
+      }
+    } else if (previewUrl) {
+      const dl = await fetchPublicBufferWithLimit(previewUrl, {}, MAX_AUDIO_BYTES, 30_000);
+      inputMime = dl.contentType;
+      const ext = inputMime.includes('mp4') ? '.m4a' : inputMime.includes('webm') ? '.webm' : '.mp3';
+      inputPath = path.join(tempDir, `input${ext}`);
+      fs.writeFileSync(inputPath, dl.data);
+    }
+
+    const baseName = sanitizeDownloadFilename(album ? `${artist} - ${title}` : `${artist} - ${title}`);
+    let outBuffer: Buffer;
+    let outExt = profile.ext;
+    let outMime = profile.mime;
+
+    if (ffmpegBin && (inputPath || inputUrl)) {
+      const sourceArg = inputPath || inputUrl!;
+      const outputPath = path.join(tempDir, `output.${profile.ext}`);
+      const metaArgs = [
+        '-metadata', `title=${title}`,
+        '-metadata', `artist=${artist}`,
+        ...(album ? ['-metadata', `album=${album}`] : []),
+      ];
+
+      let convertedWithCover = false;
+      if (coverPath && profile.supportsAttachedPic) {
+        const coverArgs =
+          profile.ext === 'mp3'
+            ? [
+                '-y', '-i', sourceArg, '-i', coverPath,
+                '-map', '0:a:0', '-map', '1:0',
+                ...profile.codecArgs,
+                '-c:v', 'mjpeg',
+                '-metadata:s:v', 'title=Album cover',
+                '-metadata:s:v', 'comment=Cover (front)',
+                ...metaArgs,
+                outputPath,
+              ]
+            : [
+                '-y', '-i', sourceArg, '-i', coverPath,
+                '-map', '0:a:0', '-map', '1:0',
+                ...profile.codecArgs,
+                '-c:v', 'mjpeg',
+                '-disposition:v:0', 'attached_pic',
+                ...metaArgs,
+                outputPath,
+              ];
+        try {
+          await runFfmpeg(ffmpegBin, coverArgs);
+          convertedWithCover = true;
+        } catch {
+          convertedWithCover = false;
+        }
+      }
+
+      if (!convertedWithCover) {
+        const audioOnlyArgs = [
+          '-y', '-i', sourceArg,
+          '-map', '0:a:0',
+          ...profile.codecArgs,
+          ...metaArgs,
+          outputPath,
+        ];
+        await runFfmpeg(ffmpegBin, audioOnlyArgs);
+      }
+
+      outBuffer = fs.readFileSync(outputPath);
+    } else if (inputPath) {
+      // No ffmpeg installed: deliver original stream (with pure-Node ID3v2.3 tags + cover when MP3)
+      const rawBuf = fs.readFileSync(inputPath);
+      if (inputMime.includes('mpeg') || inputMime.includes('mp3') || inputPath.endsWith('.mp3')) {
+        outBuffer = applyPureNodeId3v2(rawBuf, { title, artist, album }, coverData);
+        outExt = 'mp3';
+        outMime = 'audio/mpeg';
+      } else {
+        outBuffer = rawBuf;
+        outExt = inputMime.includes('webm') ? 'webm' : 'm4a';
+        outMime = inputMime.includes('webm') ? 'audio/webm' : 'audio/mp4';
+      }
+    } else {
+      throw new Error('Could not prepare audio file for download.');
+    }
+
+    const fullName = `${baseName}.${outExt}`;
+    const asciiName = `${toAsciiFallbackName(baseName)}.${outExt}`;
+    res.setHeader('Content-Type', outMime);
+    res.setHeader('Content-Length', String(outBuffer.length));
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${asciiName}"; filename*=UTF-8''${encodeURIComponent(fullName)}`
+    );
+    res.setHeader('X-Velo-Format', outExt);
+    res.end(outBuffer);
+  } catch (err) {
+    console.error('Download track error:', err);
+    if (!res.headersSent) {
+      const msg = err instanceof Error ? err.message : 'Download failed';
+      res.status(502).json({ error: msg });
+    }
+  } finally {
+    cleanup();
   }
 });
 

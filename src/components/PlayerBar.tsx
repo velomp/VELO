@@ -16,11 +16,14 @@ import {
   Activity,
   Sliders,
   ListMusic,
+  Plus,
+  Download,
 } from 'lucide-react';
 import type { AudioSettings, RepeatMode, ThemeSettings, Track } from '../types/music';
 import { Artwork } from './Artwork';
 import { VisualizerCanvas } from './VisualizerCanvas';
 import { AudioStudioPopover } from './AudioStudioPopover';
+import { DownloadPopover } from './DownloadPopover';
 import { formatTime } from '../lib/storage';
 import { useI18n } from '../lib/i18n';
 import { resolveThemeColors } from '../lib/theme';
@@ -54,6 +57,8 @@ interface PlayerBarProps {
   onToggleShuffle: () => void;
   onCycleRepeat: () => void;
   onToggleSave: () => void;
+  onAddToPlaylist?: () => void;
+  onNotify?: (message: string) => void;
   onOpenLyrics: () => void;
   onOpenVisualizer: () => void;
   onToggleQueue: () => void;
@@ -96,6 +101,8 @@ export function PlayerBar({
   onToggleShuffle,
   onCycleRepeat,
   onToggleSave,
+  onAddToPlaylist,
+  onNotify,
   onOpenLyrics,
   onOpenVisualizer,
   onToggleQueue,
@@ -110,6 +117,7 @@ export function PlayerBar({
 }: PlayerBarProps) {
   const { t } = useI18n();
   const [volumePopoverOpen, setVolumePopoverOpen] = useState(false);
+  const [downloadPopoverOpen, setDownloadPopoverOpen] = useState(false);
   const volumePopRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -133,10 +141,17 @@ export function PlayerBar({
   }, [volumePopoverOpen]);
 
   useEffect(() => {
-    if (audioPopoverOpen && volumePopoverOpen) {
-      setVolumePopoverOpen(false);
+    if (audioPopoverOpen) {
+      if (volumePopoverOpen) setVolumePopoverOpen(false);
+      if (downloadPopoverOpen) setDownloadPopoverOpen(false);
     }
-  }, [audioPopoverOpen, volumePopoverOpen]);
+  }, [audioPopoverOpen, volumePopoverOpen, downloadPopoverOpen]);
+
+  useEffect(() => {
+    if (queueOpen && downloadPopoverOpen) {
+      setDownloadPopoverOpen(false);
+    }
+  }, [queueOpen, downloadPopoverOpen]);
 
   const safeDuration = duration > 0 ? duration : currentTrack?.duration || 0;
   const progressPct = safeDuration > 0 ? Math.min(100, (currentTime / safeDuration) * 100) : 0;
@@ -270,16 +285,62 @@ export function PlayerBar({
           </div>
 
           {currentTrack && (
-            <button
-              type="button"
-              onClick={onToggleSave}
-              className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
-              style={isSaved ? { color: 'var(--accent)' } : { color: 'var(--fg-muted)' }}
-              aria-label={isSaved ? t.common.removeFromLibrary : t.common.saveToLibrary}
-              title={isSaved ? t.common.savedInLibrary : t.common.saveToLibrary}
-            >
-              <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
-            </button>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={onToggleSave}
+                className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
+                style={isSaved ? { color: 'var(--accent)' } : { color: 'var(--fg-muted)' }}
+                aria-label={isSaved ? t.common.removeFromLibrary : t.common.saveToLibrary}
+                title={isSaved ? t.common.savedInLibrary : t.common.saveToLibrary}
+              >
+                <Heart className={`w-4 h-4 ${isSaved ? 'fill-current' : ''}`} />
+              </button>
+
+              {onAddToPlaylist && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDownloadPopoverOpen(false);
+                    setVolumePopoverOpen(false);
+                    if (audioPopoverOpen) onCloseAudioPopover();
+                    onAddToPlaylist();
+                  }}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
+                  style={{ color: 'var(--fg-muted)' }}
+                  aria-label={t.player.addToPlaylist}
+                  title={t.player.addToPlaylist}
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              )}
+
+              <div className="relative shrink-0">
+                <button
+                  type="button"
+                  data-download-popover-trigger="true"
+                  onClick={() => {
+                    setVolumePopoverOpen(false);
+                    if (audioPopoverOpen) onCloseAudioPopover();
+                    setDownloadPopoverOpen((open) => !open);
+                  }}
+                  className="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 hover:bg-white/10 transition-colors cursor-pointer"
+                  style={downloadPopoverOpen ? { color: 'var(--accent)' } : { color: 'var(--fg-muted)' }}
+                  aria-label={t.player.downloadTrack}
+                  title={t.player.downloadTrack}
+                  aria-expanded={downloadPopoverOpen}
+                >
+                  <Download className="w-4 h-4" />
+                </button>
+
+                <DownloadPopover
+                  open={downloadPopoverOpen}
+                  currentTrack={currentTrack}
+                  onClose={() => setDownloadPopoverOpen(false)}
+                  onNotify={onNotify}
+                />
+              </div>
+            </div>
           )}
         </div>
 
@@ -484,6 +545,7 @@ export function PlayerBar({
               data-volume-popover-trigger="true"
               onClick={() => {
                 if (audioPopoverOpen) onCloseAudioPopover();
+                if (downloadPopoverOpen) setDownloadPopoverOpen(false);
                 setVolumePopoverOpen((open) => !open);
               }}
               onContextMenu={(e) => {

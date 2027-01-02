@@ -4562,6 +4562,8 @@ export default function App() {
           setRepeat((r) => (r === 'off' ? 'all' : r === 'all' ? 'one' : 'off'))
         }
         onToggleSave={() => currentTrack && toggleSaveSong(currentTrack)}
+        onAddToPlaylist={() => currentTrack && setPlaylistModalTrack(currentTrack)}
+        onNotify={(msg) => showToast(msg)}
         onOpenLyrics={() => {
           setQueueOpen(false);
           navigateTo('lyrics');

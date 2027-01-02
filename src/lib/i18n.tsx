@@ -189,6 +189,25 @@ export interface Translations {
     mute: string;
     unmute: string;
     volume: string;
+    addToPlaylist: string;
+    downloadTrack: string;
+  };
+  // Download Popover
+  download: {
+    title: string;
+    closeLabel: string;
+    qualityLabel: string;
+    qBestMp3: string;
+    qBalanced: string;
+    qCompact: string;
+    qAac: string;
+    qLossless: string;
+    metadataHint: string;
+    downloadBtn: string;
+    downloading: string;
+    downloaded: string;
+    errorFallback: string;
+    savedToast: (title: string) => string;
   };
   // Queue Drawer
   queue: {
@@ -700,6 +719,24 @@ const en: Translations = {
     mute: 'Mute',
     unmute: 'Unmute',
     volume: 'Volume',
+    addToPlaylist: 'Add to playlist',
+    downloadTrack: 'Download with metadata',
+  },
+  download: {
+    title: 'Download',
+    closeLabel: 'Close download menu',
+    qualityLabel: 'Choose audio quality',
+    qBestMp3: 'Highest MP3 compatibility & detail',
+    qBalanced: 'Great sound, smaller file size',
+    qCompact: 'Smallest file, ideal for mobile',
+    qAac: 'Crisp AAC audio for Apple & modern players',
+    qLossless: 'Uncompressed lossless container',
+    metadataHint: 'Includes embedded title, artist, album, and cover artwork.',
+    downloadBtn: 'Download Track',
+    downloading: 'Preparing download…',
+    downloaded: 'Downloaded',
+    errorFallback: 'Could not download this track right now.',
+    savedToast: (title) => `Downloaded “${title}”`,
   },
   queue: {
     title: 'Queue',
@@ -1262,6 +1299,24 @@ const cs: Translations = {
     mute: 'Ztlumit',
     unmute: 'Zapnout zvuk',
     volume: 'Hlasitost',
+    addToPlaylist: 'Přidat do playlistu',
+    downloadTrack: 'Stáhnout s metadaty',
+  },
+  download: {
+    title: 'Stáhnout',
+    closeLabel: 'Zavřít stahování',
+    qualityLabel: 'Vyber kvalitu zvuku',
+    qBestMp3: 'Nejvyšší MP3 kvalita a kompatibilita',
+    qBalanced: 'Skvělý zvuk, menší velikost',
+    qCompact: 'Nejmenší soubor',
+    qAac: 'Čistý AAC formát',
+    qLossless: 'Bezztrátový formát FLAC',
+    metadataHint: 'Vloží název, interpreta, album i obal skladby.',
+    downloadBtn: 'Stáhnout skladbu',
+    downloading: 'Připravuji stažení…',
+    downloaded: 'Staženo',
+    errorFallback: 'Skladbu se teď nepodařilo stáhnout.',
+    savedToast: (title) => `Staženo „${title}“`,
   },
   queue: {
     title: 'Fronta',
