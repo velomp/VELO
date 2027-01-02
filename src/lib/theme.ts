@@ -86,6 +86,10 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   solidBackgroundFromCover: false,
   backgroundBlur: 38,
   backgroundDim: 48,
+  bgReactionEnabled: false,
+  bgReactionShake: 50,
+  bgReactionLight: 50,
+  bgReactionShakeUI: false,
   glassOpacity: 36,
   glassBlur: 24,
   glassRefraction: 36,
@@ -1102,6 +1106,8 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
       | 'gradientStartFromCover'
       | 'gradientEndFromCover'
       | 'solidBackgroundFromCover'
+      | 'bgReactionEnabled'
+      | 'bgReactionShakeUI'
   ) => {
     if (typeof rawSettings?.[key] === 'boolean') {
       sanitized[key] = rawSettings[key] as boolean;
@@ -1144,6 +1150,8 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
   setBool('gradientStartFromCover');
   setBool('gradientEndFromCover');
   setBool('solidBackgroundFromCover');
+  setBool('bgReactionEnabled');
+  setBool('bgReactionShakeUI');
 
   if (typeof rawSettings.glassMode === 'string' && VALID_GLASS_MODES.has(rawSettings.glassMode)) {
     sanitized.glassMode = rawSettings.glassMode as ThemeSettings['glassMode'];
@@ -1199,6 +1207,8 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
     key:
       | 'backgroundBlur'
       | 'backgroundDim'
+      | 'bgReactionShake'
+      | 'bgReactionLight'
       | 'glassOpacity'
       | 'glassBlur'
       | 'glassRefraction'
@@ -1221,6 +1231,8 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
 
   numField('backgroundBlur', 0, 80);
   numField('backgroundDim', 0, 85);
+  numField('bgReactionShake', 0, 100);
+  numField('bgReactionLight', 0, 100);
   numField('glassOpacity', 12, 82);
   numField('glassBlur', 6, 48);
   numField('glassRefraction', 0, 80);

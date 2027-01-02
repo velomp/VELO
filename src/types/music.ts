@@ -116,6 +116,10 @@ export interface ThemeSettings {
   solidBackgroundFromCover?: boolean;
   backgroundBlur: number; // 0 to 80 px
   backgroundDim: number; // 0 to 85 %
+  bgReactionEnabled?: boolean;
+  bgReactionShake?: number; // 0 to 100 %
+  bgReactionLight?: number; // 0 to 100 %
+  bgReactionShakeUI?: boolean;
   glassOpacity: number; // 12 to 82 %
   glassBlur: number; // 8 to 48 px
   glassRefraction?: number; // 0 to 80 optical displacement map scale

@@ -2566,6 +2566,9 @@ export default function App() {
     activePlaylist && 'isDailyMix' in activePlaylist ? activePlaylist : null;
 
   const isCurrentSynthetic = isYouTubeBacked(currentTrack);
+  const currentTimeRef = useRef(0);
+  currentTimeRef.current = currentTime;
+  const uiShakeRef = useRef<HTMLDivElement | null>(null);
 
   const handleUpdateAudio = useCallback((patch: Partial<AudioSettings>) => {
     audioEngine.resume().catch(() => {});
@@ -2730,6 +2733,9 @@ export default function App() {
         customBgUrl={customBgUrl}
         coverAverageColor={coverPalette?.primary || null}
         isPlaying={isPlaying}
+        isSynthetic={isCurrentSynthetic}
+        currentTimeRef={currentTimeRef}
+        uiShakeRef={uiShakeRef}
       />
       <GlassDisplacementFilters
         refraction={settings.glassRefraction ?? 36}
@@ -2998,6 +3004,11 @@ export default function App() {
         }}
       />
 
+      {/* Whole-UI Shake Layer (excludes AmbientBackdrop so background and UI shake cleanly) */}
+      <div
+        ref={uiShakeRef}
+        className="relative z-10 flex flex-col flex-1 min-h-0 w-full"
+      >
       {/* Desktop Shell: Sidebar + Main Workspace */}
       <div
         className={`relative z-10 flex-1 min-h-0 flex gap-3 overflow-hidden ${
@@ -4667,6 +4678,7 @@ export default function App() {
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
     </LanguageProvider>
   );

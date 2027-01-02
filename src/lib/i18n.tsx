@@ -383,6 +383,11 @@ export interface Translations {
     endColor: string;
     solidColorLabel: string;
     solidColorHint: string;
+    bgReactionTitle: string;
+    bgReactionDesc: string;
+    bgReactionShake: string;
+    bgReactionLight: string;
+    bgReactionShakeUI: string;
     navTypeTitle: string;
     navTypeDesc: string;
     miniVisualizer: string;
@@ -925,6 +930,11 @@ const en: Translations = {
     endColor: 'End Color',
     solidColorLabel: 'Background Color',
     solidColorHint: 'Flat solid color backdrop with zero glow, blur, or ambient tint.',
+    bgReactionTitle: 'Background Reaction',
+    bgReactionDesc: 'Shake and subtly light up the background on loud bass hits.',
+    bgReactionShake: 'Shake Intensity',
+    bgReactionLight: 'Light Intensity',
+    bgReactionShakeUI: 'Shake whole UI on loud bass',
     navTypeTitle: 'Navigation, Typography & Player Bar',
     navTypeDesc:
       'Choose between a full sidebar or a compact three-lines menu button at the top, pick fonts, and toggle the mini visualizer.',
@@ -1478,6 +1488,11 @@ const cs: Translations = {
     endColor: 'Druhá barva',
     solidColorLabel: 'Barva pozadí',
     solidColorHint: 'Jednolité pozadí bez záře, rozostření a nádechu.',
+    bgReactionTitle: 'Reakce pozadí na basy',
+    bgReactionDesc: 'Při silných basech se pozadí jemně zatřese a rozsvítí.',
+    bgReactionShake: 'Intenzita třesu',
+    bgReactionLight: 'Intenzita světla',
+    bgReactionShakeUI: 'Třást celým rozhraním při silných basech',
     navTypeTitle: 'Navigace, písmo a přehrávač',
     navTypeDesc: 'Vyber si boční panel nebo horní tlačítko menu, písmo a mini vizualizér.',
     miniVisualizer: 'Mini vizualizér v přehrávači',

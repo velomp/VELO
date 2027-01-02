@@ -2226,6 +2226,117 @@ export function CustomizeView({
             </div>
           );
         })()}
+
+        {/* Background Bass Reaction */}
+        <div className="pt-4 border-t border-white/10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold">{t.settings.bgReactionTitle}</h3>
+              <p className="text-xs mt-0.5" style={{ color: 'var(--fg-muted)' }}>
+                {t.settings.bgReactionDesc}
+              </p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={Boolean(settings.bgReactionEnabled)}
+              onClick={() =>
+                onUpdateSettings({ bgReactionEnabled: !settings.bgReactionEnabled })
+              }
+              className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+              style={{
+                backgroundColor: settings.bgReactionEnabled
+                  ? 'var(--accent)'
+                  : 'rgba(148, 163, 184, 0.28)',
+              }}
+            >
+              <span
+                className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
+                  settings.bgReactionEnabled ? 'translate-x-5.5' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
+
+          <AnimatePresence initial={false}>
+            {settings.bgReactionEnabled && (
+              <motion.div
+                key="bg-reaction-controls"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className="overflow-hidden"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                  <label className="block p-3.5 glass-panel-subtle space-y-2">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span>{t.settings.bgReactionShake}</span>
+                      <span className="tabular-nums font-mono-num" style={{ color: 'var(--accent)' }}>
+                        {settings.bgReactionShake ?? 50}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settings.bgReactionShake ?? 50}
+                      onChange={(e) =>
+                        onUpdateSettings({ bgReactionShake: Number(e.target.value) })
+                      }
+                      className="w-full glass-slider"
+                    />
+                  </label>
+
+                  <label className="block p-3.5 glass-panel-subtle space-y-2">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span>{t.settings.bgReactionLight}</span>
+                      <span className="tabular-nums font-mono-num" style={{ color: 'var(--accent)' }}>
+                        {settings.bgReactionLight ?? 50}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settings.bgReactionLight ?? 50}
+                      onChange={(e) =>
+                        onUpdateSettings({ bgReactionLight: Number(e.target.value) })
+                      }
+                      className="w-full glass-slider"
+                    />
+                  </label>
+
+                  <div className="sm:col-span-2 flex items-center justify-between gap-4 p-3.5 glass-panel-subtle">
+                    <span className="text-xs font-medium">{t.settings.bgReactionShakeUI}</span>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={Boolean(settings.bgReactionShakeUI)}
+                      onClick={() =>
+                        onUpdateSettings({ bgReactionShakeUI: !settings.bgReactionShakeUI })
+                      }
+                      className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: settings.bgReactionShakeUI
+                          ? 'var(--accent)'
+                          : 'rgba(148, 163, 184, 0.28)',
+                      }}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 rounded-full bg-white shadow transition-transform ${
+                          settings.bgReactionShakeUI ? 'translate-x-5.5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
       </section>
 
       {/* Navigation Layout, Typography & Player Preferences */}

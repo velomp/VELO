@@ -92,6 +92,8 @@ class AudioVisualizerEngine {
   private timeOut = new Uint8Array(128).fill(128);
   private energyHistory: number[] = [];
   private lastBeatTime = 0;
+  private lastSampleAt = 0;
+  private lastFrame: AudioFrame | null = null;
   private synthClock = 0;
   private lastReportedTime = -1;
 
@@ -372,7 +374,7 @@ class AudioVisualizerEngine {
     const isBeat = bass > Math.max(0.42, avg * 1.24) && now - this.lastBeatTime > 240;
     if (isBeat) this.lastBeatTime = now;
 
-    return {
+    const frame: AudioFrame = {
       frequency: this.freqOut,
       timeDomain: this.timeOut,
       bass,
@@ -381,6 +383,23 @@ class AudioVisualizerEngine {
       energy,
       isBeat,
     };
+    this.lastFrame = frame;
+    this.lastSampleAt = now;
+    return frame;
+  }
+
+  peekOrSample(
+    isPlaying: boolean,
+    isSynthetic: boolean,
+    currentTime: number,
+    sensitivity: number,
+    dt = 1 / 60
+  ): AudioFrame {
+    const now = performance.now();
+    if (isPlaying && this.lastFrame && now - this.lastSampleAt < 14) {
+      return this.lastFrame;
+    }
+    return this.sample(isPlaying, isSynthetic, currentTime, sensitivity, dt);
   }
 }
 
