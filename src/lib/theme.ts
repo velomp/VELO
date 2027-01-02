@@ -89,6 +89,7 @@ export const DEFAULT_THEME_SETTINGS: ThemeSettings = {
   bgReactionEnabled: false,
   bgReactionShake: 50,
   bgReactionLight: 50,
+  bgReactionSensitivity: 50,
   bgReactionShakeUI: false,
   glassOpacity: 36,
   glassBlur: 24,
@@ -1209,6 +1210,7 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
       | 'backgroundDim'
       | 'bgReactionShake'
       | 'bgReactionLight'
+      | 'bgReactionSensitivity'
       | 'glassOpacity'
       | 'glassBlur'
       | 'glassRefraction'
@@ -1233,6 +1235,7 @@ export function parseAppearanceText(raw: string): ImportedAppearancePayload | nu
   numField('backgroundDim', 0, 85);
   numField('bgReactionShake', 0, 100);
   numField('bgReactionLight', 0, 100);
+  numField('bgReactionSensitivity', 0, 100);
   numField('glassOpacity', 12, 82);
   numField('glassBlur', 6, 48);
   numField('glassRefraction', 0, 80);

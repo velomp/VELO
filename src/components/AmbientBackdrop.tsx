@@ -49,8 +49,9 @@ export function AmbientBackdrop({
   const reactionEnabled = Boolean(settings.bgReactionEnabled);
   const shakeAmount = Math.min(100, Math.max(0, settings.bgReactionShake ?? 50));
   const lightAmount = Math.min(100, Math.max(0, settings.bgReactionLight ?? 50));
+  const triggerSensitivity = Math.min(100, Math.max(0, settings.bgReactionSensitivity ?? 50));
   const shakeUI = Boolean(settings.bgReactionShakeUI);
-  const sensitivity = settings.visualizerSensitivity ?? 1.25;
+  const vizSensitivity = settings.visualizerSensitivity ?? 1.25;
 
   useEffect(() => {
     const bgEl = reactionLayerRef.current;
@@ -70,10 +71,17 @@ export function AmbientBackdrop({
 
     let rafId = 0;
     let lastTs = performance.now();
-    let beatBoost = 0;
-    let smoothedPunch = 0;
-    let shakeEnergy = 0;
+    let lastHitMs = 0;
+    let avgSubBass = 0;
+    let hitImpulse = 0;
     let phase = 0;
+
+    // Sensitivity only moves the trigger threshold, never the shake/light amplitude.
+    // Higher slider = lower threshold (triggers more often); lower = only massive bass drops.
+    const sensNorm = triggerSensitivity / 100;
+    const minSubBass = 0.84 - sensNorm * 0.42; // 0%: 0.84, 50%: 0.63, 100%: 0.42
+    const ratioNeeded = 1.48 - sensNorm * 0.4; // 0%: 1.48x avg, 50%: 1.28x avg, 100%: 1.08x avg
+    const sustainLevel = Math.min(0.95, minSubBass + 0.14);
 
     const tick = (ts: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
@@ -81,65 +89,74 @@ export function AmbientBackdrop({
       phase += dt;
 
       const tSec = currentTimeRef?.current ?? 0;
-      const frame = audioEngine.peekOrSample(isPlaying, isSynthetic, tSec, sensitivity, dt);
+      const frame = audioEngine.peekOrSample(isPlaying, isSynthetic, tSec, vizSensitivity, dt);
 
-      // Gate reaction so only genuinely loud bass hits punch the background
-      const rawPunch = Math.max(0, (frame.bass - 0.34) / 0.66);
-      const shapedPunch = Math.pow(rawPunch, 1.55);
+      // Measure raw sub-bass kick bins (0..5) directly without visualizerSensitivity amplification
+      let subSum = 0;
+      const binCount = Math.min(6, frame.frequency.length);
+      for (let i = 0; i < binCount; i++) subSum += frame.frequency[i];
+      const subBass = binCount > 0 ? subSum / (binCount * 255) : 0;
 
-      if (frame.isBeat && frame.bass > 0.42) {
-        beatBoost = Math.max(beatBoost, Math.min(1, (frame.bass - 0.25) * 1.35));
+      // Track rolling sub-bass baseline slowly so quiet intros stay still and drops stand out
+      const avgAlpha = 1 - Math.exp(-1.15 * dt);
+      avgSubBass = avgSubBass === 0 ? subBass : avgSubBass + (subBass - avgSubBass) * avgAlpha;
+
+      const isStrongHit =
+        subBass >= minSubBass &&
+        subBass >= avgSubBass * ratioNeeded &&
+        ts - lastHitMs > 130;
+      const isSustainedHeavyBass = subBass >= sustainLevel;
+
+      if (isStrongHit) {
+        lastHitMs = ts;
+        hitImpulse = 1;
+      } else if (isSustainedHeavyBass) {
+        hitImpulse = Math.max(hitImpulse, 0.82);
       } else {
-        beatBoost *= Math.exp(-9.5 * dt);
+        // Fast crisp decay back to dead-still zero between bass hits
+        hitImpulse *= Math.exp(-14 * dt);
+        if (hitImpulse < 0.025) hitImpulse = 0;
       }
-
-      const targetPunch = Math.min(1, Math.max(shapedPunch, beatBoost * 0.92));
-      const alpha = targetPunch > smoothedPunch ? 1 - Math.exp(-26 * dt) : 1 - Math.exp(-8.5 * dt);
-      smoothedPunch += (targetPunch - smoothedPunch) * alpha;
-
-      const shakeTarget = targetPunch > 0.14 ? targetPunch : 0;
-      const shakeAlpha = shakeTarget > shakeEnergy ? 1 - Math.exp(-32 * dt) : 1 - Math.exp(-12 * dt);
-      shakeEnergy += (shakeTarget - shakeEnergy) * shakeAlpha;
 
       const shakeNorm = shakeAmount / 100;
       const lightNorm = lightAmount / 100;
 
       if (bgEl) {
-        if (shakeNorm > 0 && smoothedPunch > 0.01) {
+        if (shakeNorm > 0 && hitImpulse > 0) {
           const maxPx = 15 * shakeNorm;
           const x =
-            (Math.sin(phase * 47.3) * 0.6 + Math.sin(phase * 93.7) * 0.4) *
-            shakeEnergy *
+            (Math.sin(phase * 52.3) * 0.6 + Math.sin(phase * 97.1) * 0.4) *
+            hitImpulse *
             maxPx;
           const y =
-            (Math.cos(phase * 53.1) * 0.6 + Math.sin(phase * 81.9) * 0.4) *
-            shakeEnergy *
+            (Math.cos(phase * 58.7) * 0.6 + Math.sin(phase * 84.3) * 0.4) *
+            hitImpulse *
             maxPx;
-          const scale = 1 + smoothedPunch * 0.035 * shakeNorm;
+          const scale = 1 + hitImpulse * 0.036 * shakeNorm;
           bgEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) scale(${scale.toFixed(4)})`;
-        } else {
+        } else if (bgEl.style.transform) {
           bgEl.style.transform = '';
         }
       }
 
       if (lightEl) {
-        if (lightNorm > 0 && smoothedPunch > 0.008) {
-          lightEl.style.opacity = Math.min(0.88, smoothedPunch * lightNorm * 0.85).toFixed(3);
-        } else {
+        if (lightNorm > 0 && hitImpulse > 0) {
+          lightEl.style.opacity = Math.min(0.88, hitImpulse * lightNorm * 0.85).toFixed(3);
+        } else if (lightEl.style.opacity !== '0') {
           lightEl.style.opacity = '0';
         }
       }
 
       if (uiEl) {
-        if (shakeUI && shakeNorm > 0 && shakeEnergy > 0.04) {
+        if (shakeUI && shakeNorm > 0 && hitImpulse > 0.04) {
           const maxUiPx = 8.5 * shakeNorm;
           const ux =
-            (Math.sin(phase * 41.7 + 1.1) * 0.65 + Math.cos(phase * 89.3) * 0.35) *
-            shakeEnergy *
+            (Math.sin(phase * 46.7 + 1.1) * 0.65 + Math.cos(phase * 91.3) * 0.35) *
+            hitImpulse *
             maxUiPx;
           const uy =
-            (Math.cos(phase * 49.9 + 0.7) * 0.65 + Math.sin(phase * 77.1) * 0.35) *
-            shakeEnergy *
+            (Math.cos(phase * 53.9 + 0.7) * 0.65 + Math.sin(phase * 79.1) * 0.35) *
+            hitImpulse *
             maxUiPx;
           uiEl.style.transform = `translate3d(${ux.toFixed(2)}px, ${uy.toFixed(2)}px, 0)`;
         } else if (uiEl.style.transform) {
@@ -156,7 +173,7 @@ export function AmbientBackdrop({
       cancelAnimationFrame(rafId);
       resetStyles();
     };
-  }, [reactionEnabled, isPlaying, isSynthetic, shakeAmount, lightAmount, shakeUI, sensitivity, currentTimeRef, uiShakeRef]);
+  }, [reactionEnabled, isPlaying, isSynthetic, shakeAmount, lightAmount, triggerSensitivity, shakeUI, vizSensitivity, currentTimeRef, uiShakeRef]);
 
   const isDark = settings.glassMode === 'dark';
   const dimAlpha = Math.min(0.88, Math.max(0, settings.backgroundDim / 100));

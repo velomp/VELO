@@ -2309,6 +2309,29 @@ export function CustomizeView({
                     />
                   </label>
 
+                  <label className="block p-3.5 glass-panel-subtle space-y-2 sm:col-span-2">
+                    <div className="flex items-center justify-between text-xs font-medium">
+                      <span>{t.settings.bgReactionSensitivity}</span>
+                      <span className="tabular-nums font-mono-num" style={{ color: 'var(--accent)' }}>
+                        {settings.bgReactionSensitivity ?? 50}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      step={1}
+                      value={settings.bgReactionSensitivity ?? 50}
+                      onChange={(e) =>
+                        onUpdateSettings({ bgReactionSensitivity: Number(e.target.value) })
+                      }
+                      className="w-full glass-slider"
+                    />
+                    <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
+                      {t.settings.bgReactionSensitivityHint}
+                    </p>
+                  </label>
+
                   <div className="sm:col-span-2 flex items-center justify-between gap-4 p-3.5 glass-panel-subtle">
                     <span className="text-xs font-medium">{t.settings.bgReactionShakeUI}</span>
                     <button
