@@ -22,6 +22,7 @@ import {
   Pencil,
   Menu,
   X,
+  AudioLines,
 } from 'lucide-react';
 import type {
   Album,
@@ -99,6 +100,7 @@ import { PlayerBar } from './components/PlayerBar';
 import { QueueDrawer } from './components/QueueDrawer';
 import { LyricsView } from './components/LyricsView';
 import { VisualizerView } from './components/VisualizerView';
+import { AudioStudioView } from './components/AudioStudioView';
 import { CustomizeView } from './components/CustomizeView';
 import { LocalFilesView } from './components/LocalFilesView';
 import { ImportYouTubeModal } from './components/ImportYouTubeModal';
@@ -136,7 +138,7 @@ function deduplicateListeningHistory(entries: ListeningEntry[]): ListeningEntry[
 }
 
 const NAV_ITEMS: Array<{
-  id: 'discover' | 'search' | 'library' | 'local' | 'playlists' | 'customize';
+  id: 'discover' | 'search' | 'library' | 'local' | 'playlists' | 'audio' | 'customize';
   icon: typeof Compass;
 }> = [
   { id: 'discover', icon: Compass },
@@ -144,6 +146,7 @@ const NAV_ITEMS: Array<{
   { id: 'library', icon: Heart },
   { id: 'local', icon: HardDrive },
   { id: 'playlists', icon: ListMusic },
+  { id: 'audio', icon: AudioLines },
   { id: 'customize', icon: SlidersHorizontal },
 ];
 
@@ -2564,6 +2567,52 @@ export default function App() {
 
   const isCurrentSynthetic = isYouTubeBacked(currentTrack);
 
+  const handleUpdateAudio = useCallback((patch: Partial<AudioSettings>) => {
+    audioEngine.resume().catch(() => {});
+    setAudioSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  const handleResetAudio = useCallback(() => {
+    setAudioSettings(DEFAULT_AUDIO_SETTINGS);
+    showToast(tRef.current.toasts.audioReset);
+  }, [showToast]);
+
+  const handleSearchDirectAudio = useCallback(
+    (query: string) => {
+      setSearchQuery(query);
+      setSearchTab('audius');
+      navigateTo('search');
+      runSearch(query);
+    },
+    [navigateTo, runSearch]
+  );
+
+  const handleInstallYtDlp = useCallback(async () => {
+    if (installingYtDlp) return;
+    setInstallingYtDlp(true);
+    try {
+      const res = await fetch('/api/youtube/install-helper', { method: 'POST' });
+      const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Could not install yt-dlp helper');
+        return;
+      }
+      localYouTubeAudioRef.current = true;
+      setCanInstallYtDlp(false);
+      ytAudioFailedIdsRef.current.clear();
+      ytAudioAltAttemptedTrackRef.current = null;
+      resolvedTrackCacheRef.current.clear();
+      if (currentTrack) {
+        const resumeSec = currentTime > 1 ? currentTime : 0;
+        await playTrack(currentTrack, undefined, false, resumeSec);
+      }
+    } catch {
+      showToast('Could not install yt-dlp helper');
+    } finally {
+      setInstallingYtDlp(false);
+    }
+  }, [installingYtDlp, currentTrack, currentTime, playTrack, showToast]);
+
   const navDrawerContent = (
     <>
       {/* Brand Wordmark */}
@@ -4354,6 +4403,21 @@ export default function App() {
               />
             )}
 
+            {/* AUDIO STUDIO */}
+            {view === 'audio' && (
+              <AudioStudioView
+                audioSettings={audioSettings}
+                currentTrack={currentTrack}
+                isYouTubeBacked={isCurrentSynthetic}
+                canInstallYtDlp={canInstallYtDlp}
+                installingYtDlp={installingYtDlp}
+                onUpdateAudio={handleUpdateAudio}
+                onResetAudio={handleResetAudio}
+                onSearchDirectAudio={handleSearchDirectAudio}
+                onInstallYtDlp={handleInstallYtDlp}
+              />
+            )}
+
             {/* CUSTOMIZE STUDIO */}
             {view === 'customize' && (
               <CustomizeView
@@ -4501,47 +4565,12 @@ export default function App() {
           setAudioPopoverOpen((open) => !open);
         }}
         onCloseAudioPopover={() => setAudioPopoverOpen(false)}
-        onUpdateAudio={(patch) => {
-          audioEngine.resume().catch(() => {});
-          setAudioSettings((prev) => ({ ...prev, ...patch }));
-        }}
-        onResetAudio={() => {
-          setAudioSettings(DEFAULT_AUDIO_SETTINGS);
-          showToast(tRef.current.toasts.audioReset);
-        }}
-        onSearchDirectAudio={(query) => {
-          setSearchQuery(query);
-          setSearchTab('audius');
-          navigateTo('search');
-          runSearch(query);
-        }}
+        onUpdateAudio={handleUpdateAudio}
+        onResetAudio={handleResetAudio}
+        onSearchDirectAudio={handleSearchDirectAudio}
         canInstallYtDlp={canInstallYtDlp}
         installingYtDlp={installingYtDlp}
-        onInstallYtDlp={async () => {
-          if (installingYtDlp) return;
-          setInstallingYtDlp(true);
-          try {
-            const res = await fetch('/api/youtube/install-helper', { method: 'POST' });
-            const data = (await res.json().catch(() => ({}))) as { ok?: boolean; error?: string };
-            if (!res.ok || !data.ok) {
-              showToast(data.error || 'Could not install yt-dlp helper');
-              return;
-            }
-            localYouTubeAudioRef.current = true;
-            setCanInstallYtDlp(false);
-            ytAudioFailedIdsRef.current.clear();
-            ytAudioAltAttemptedTrackRef.current = null;
-            resolvedTrackCacheRef.current.clear();
-            if (currentTrack) {
-              const resumeSec = currentTime > 1 ? currentTime : 0;
-              await playTrack(currentTrack, undefined, false, resumeSec);
-            }
-          } catch {
-            showToast('Could not install yt-dlp helper');
-          } finally {
-            setInstallingYtDlp(false);
-          }
-        }}
+        onInstallYtDlp={handleInstallYtDlp}
       />
       )}
 

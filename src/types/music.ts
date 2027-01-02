@@ -187,6 +187,7 @@ export type AppView =
   | 'artist-detail'
   | 'lyrics'
   | 'visualizer'
+  | 'audio'
   | 'customize';
 
 export type RepeatMode = 'off' | 'all' | 'one';

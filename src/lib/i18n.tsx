@@ -9,6 +9,7 @@ export interface Translations {
     library: string;
     local: string;
     playlists: string;
+    audio: string;
     customize: string;
     closeNav: string;
     openMenu: string;
@@ -203,6 +204,8 @@ export interface Translations {
   audio: {
     dialogLabel: string;
     title: string;
+    studioSubtitle: string;
+    toneEffects: string;
     on: string;
     off: string;
     resetTitle: string;
@@ -512,6 +515,7 @@ const en: Translations = {
     library: 'Library',
     local: 'Local Files',
     playlists: 'Playlists',
+    audio: 'Audio Studio',
     customize: 'Appearance',
     closeNav: 'Close navigation',
     openMenu: 'Open navigation menu',
@@ -702,6 +706,9 @@ const en: Translations = {
   audio: {
     dialogLabel: 'Audio customizer',
     title: 'Audio',
+    studioSubtitle:
+      'Fine-tune playback speed, pitch, room reverb, tone controls, and the 10-band equalizer in real time.',
+    toneEffects: 'Tone & Effects',
     on: 'On',
     off: 'Off',
     resetTitle: 'Reset all audio settings',
@@ -1068,6 +1075,7 @@ const cs: Translations = {
     library: 'Knihovna',
     local: 'Místní',
     playlists: 'Playlisty',
+    audio: 'Audio studio',
     customize: 'Vzhled',
     closeNav: 'Zavřít menu',
     openMenu: 'Otevřít menu',
@@ -1253,6 +1261,9 @@ const cs: Translations = {
   audio: {
     dialogLabel: 'Nastavení zvuku',
     title: 'Zvuk',
+    studioSubtitle:
+      'Uprav rychlost přehrávání, výšku tónu, dozvuk, tónové korekce a 10pásmový ekvalizér v reálném čase.',
+    toneEffects: 'Tón a efekty',
     on: 'Zap',
     off: 'Vyp',
     resetTitle: 'Obnovit zvuk',
