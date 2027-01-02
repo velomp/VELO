@@ -387,8 +387,8 @@ export interface Translations {
     bgReactionDesc: string;
     bgReactionShake: string;
     bgReactionLight: string;
-    bgReactionSensitivity: string;
-    bgReactionSensitivityHint: string;
+    bgReactionFreq: string;
+    bgReactionFreqHint: string;
     bgReactionShakeUI: string;
     navTypeTitle: string;
     navTypeDesc: string;
@@ -936,8 +936,8 @@ const en: Translations = {
     bgReactionDesc: 'Shake and subtly light up the background on loud bass hits.',
     bgReactionShake: 'Shake Intensity',
     bgReactionLight: 'Light Intensity',
-    bgReactionSensitivity: 'Trigger Sensitivity',
-    bgReactionSensitivityHint: 'Only controls when it reacts to bass, not how strong.',
+    bgReactionFreq: 'Reaction Frequency',
+    bgReactionFreqHint: 'Reacts to bass and sound up to this frequency.',
     bgReactionShakeUI: 'Shake whole UI on loud bass',
     navTypeTitle: 'Navigation, Typography & Player Bar',
     navTypeDesc:
@@ -1496,8 +1496,8 @@ const cs: Translations = {
     bgReactionDesc: 'Při silných basech se pozadí jemně zatřese a rozsvítí.',
     bgReactionShake: 'Intenzita třesu',
     bgReactionLight: 'Intenzita světla',
-    bgReactionSensitivity: 'Citlivost spouštění',
-    bgReactionSensitivityHint: 'Určuje jen kdy se reakce spustí, ne jak silně.',
+    bgReactionFreq: 'Frekvence reakce',
+    bgReactionFreqHint: 'Reaguje na basy a zvuk až do této frekvence.',
     bgReactionShakeUI: 'Třást celým rozhraním při silných basech',
     navTypeTitle: 'Navigace, písmo a přehrávač',
     navTypeDesc: 'Vyber si boční panel nebo horní tlačítko menu, písmo a mini vizualizér.',

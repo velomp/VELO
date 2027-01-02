@@ -49,7 +49,7 @@ export function AmbientBackdrop({
   const reactionEnabled = Boolean(settings.bgReactionEnabled);
   const shakeAmount = Math.min(100, Math.max(0, settings.bgReactionShake ?? 50));
   const lightAmount = Math.min(100, Math.max(0, settings.bgReactionLight ?? 50));
-  const triggerSensitivity = Math.min(100, Math.max(0, settings.bgReactionSensitivity ?? 50));
+  const reactionFreq = Math.min(512, Math.max(32, Math.round((settings.bgReactionFreq ?? 128) / 32) * 32));
   const shakeUI = Boolean(settings.bgReactionShakeUI);
   const vizSensitivity = settings.visualizerSensitivity ?? 1.25;
 
@@ -72,48 +72,38 @@ export function AmbientBackdrop({
     let rafId = 0;
     let lastTs = performance.now();
     let lastHitMs = 0;
-    let avgSubBass = 0;
+    let avgEnergy = 0;
     let hitImpulse = 0;
     let phase = 0;
-
-    // Sensitivity only moves the trigger threshold, never the shake/light amplitude.
-    // Higher slider = lower threshold (triggers more often); lower = only massive bass drops.
-    const sensNorm = triggerSensitivity / 100;
-    const minSubBass = 0.84 - sensNorm * 0.42; // 0%: 0.84, 50%: 0.63, 100%: 0.42
-    const ratioNeeded = 1.48 - sensNorm * 0.4; // 0%: 1.48x avg, 50%: 1.28x avg, 100%: 1.08x avg
-    const sustainLevel = Math.min(0.95, minSubBass + 0.14);
 
     const tick = (ts: number) => {
       const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
       lastTs = ts;
       phase += dt;
 
+      // Keep synthetic clock updated when playing YouTube IFrame / silent CORS tracks
       const tSec = currentTimeRef?.current ?? 0;
-      const frame = audioEngine.peekOrSample(isPlaying, isSynthetic, tSec, vizSensitivity, dt);
+      audioEngine.peekOrSample(isPlaying, isSynthetic, tSec, vizSensitivity, dt);
 
-      // Measure raw sub-bass kick bins (0..5) directly without visualizerSensitivity amplification
-      let subSum = 0;
-      const binCount = Math.min(6, frame.frequency.length);
-      for (let i = 0; i < binCount; i++) subSum += frame.frequency[i];
-      const subBass = binCount > 0 ? subSum / (binCount * 255) : 0;
+      // Accurate 2048-point FFT energy strictly up to reactionFreq Hz (32..512 Hz)
+      const energy = audioEngine.sampleFreqEnergy(reactionFreq, isPlaying, isSynthetic);
 
-      // Track rolling sub-bass baseline slowly so quiet intros stay still and drops stand out
+      // Rolling baseline so quiet intros stay still and hits within the chosen Hz band snap cleanly
       const avgAlpha = 1 - Math.exp(-1.15 * dt);
-      avgSubBass = avgSubBass === 0 ? subBass : avgSubBass + (subBass - avgSubBass) * avgAlpha;
+      avgEnergy = avgEnergy === 0 ? energy : avgEnergy + (energy - avgEnergy) * avgAlpha;
 
       const isStrongHit =
-        subBass >= minSubBass &&
-        subBass >= avgSubBass * ratioNeeded &&
+        energy >= 0.62 &&
+        energy >= avgEnergy * 1.2 &&
         ts - lastHitMs > 130;
-      const isSustainedHeavyBass = subBass >= sustainLevel;
+      const isSustainedLoud = energy >= 0.84;
 
       if (isStrongHit) {
         lastHitMs = ts;
         hitImpulse = 1;
-      } else if (isSustainedHeavyBass) {
+      } else if (isSustainedLoud) {
         hitImpulse = Math.max(hitImpulse, 0.82);
       } else {
-        // Fast crisp decay back to dead-still zero between bass hits
         hitImpulse *= Math.exp(-14 * dt);
         if (hitImpulse < 0.025) hitImpulse = 0;
       }
@@ -173,7 +163,7 @@ export function AmbientBackdrop({
       cancelAnimationFrame(rafId);
       resetStyles();
     };
-  }, [reactionEnabled, isPlaying, isSynthetic, shakeAmount, lightAmount, triggerSensitivity, shakeUI, vizSensitivity, currentTimeRef, uiShakeRef]);
+  }, [reactionEnabled, isPlaying, isSynthetic, shakeAmount, lightAmount, reactionFreq, shakeUI, vizSensitivity, currentTimeRef, uiShakeRef]);
 
   const isDark = settings.glassMode === 'dark';
   const dimAlpha = Math.min(0.88, Math.max(0, settings.backgroundDim / 100));

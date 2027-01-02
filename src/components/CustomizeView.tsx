@@ -2309,28 +2309,77 @@ export function CustomizeView({
                     />
                   </label>
 
-                  <label className="block p-3.5 glass-panel-subtle space-y-2 sm:col-span-2">
+                  <div className="block p-3.5 glass-panel-subtle space-y-2.5 sm:col-span-2">
                     <div className="flex items-center justify-between text-xs font-medium">
-                      <span>{t.settings.bgReactionSensitivity}</span>
+                      <span>{t.settings.bgReactionFreq}</span>
                       <span className="tabular-nums font-mono-num" style={{ color: 'var(--accent)' }}>
-                        {settings.bgReactionSensitivity ?? 50}%
+                        {Math.min(512, Math.max(32, Math.round((settings.bgReactionFreq ?? 128) / 32) * 32))} Hz
                       </span>
                     </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
-                      step={1}
-                      value={settings.bgReactionSensitivity ?? 50}
-                      onChange={(e) =>
-                        onUpdateSettings({ bgReactionSensitivity: Number(e.target.value) })
-                      }
-                      className="w-full glass-slider"
-                    />
+                    <div className="space-y-1.5 pt-1">
+                      <div className="flex items-end justify-between gap-0.5 px-0.5">
+                        {Array.from({ length: 16 }, (_, idx) => {
+                          const freq = (idx + 1) * 32;
+                          const currentFreq = Math.min(
+                            512,
+                            Math.max(32, Math.round((settings.bgReactionFreq ?? 128) / 32) * 32)
+                          );
+                          const isCurrent = currentFreq === freq;
+                          const isInRange = freq <= currentFreq;
+                          return (
+                            <button
+                              key={freq}
+                              type="button"
+                              onClick={() => onUpdateSettings({ bgReactionFreq: freq })}
+                              title={`${freq} Hz`}
+                              className="flex flex-col items-center gap-1 cursor-pointer select-none min-w-0 flex-1 transition-colors"
+                              style={{
+                                color: isCurrent
+                                  ? 'var(--accent)'
+                                  : isInRange
+                                    ? 'var(--fg-secondary)'
+                                    : 'var(--fg-muted)',
+                              }}
+                            >
+                              <span
+                                className={`text-[8px] sm:text-[10px] leading-none font-mono-num tabular-nums ${
+                                  isCurrent ? 'font-bold' : 'font-normal'
+                                }`}
+                              >
+                                {freq}
+                              </span>
+                              <span
+                                className="w-px transition-all"
+                                style={{
+                                  height: isCurrent ? '8px' : '5px',
+                                  backgroundColor: isCurrent
+                                    ? 'var(--accent)'
+                                    : isInRange
+                                      ? 'var(--fg-secondary)'
+                                      : 'rgba(148,163,184,0.35)',
+                                }}
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <input
+                        type="range"
+                        min={32}
+                        max={512}
+                        step={32}
+                        value={Math.min(512, Math.max(32, Math.round((settings.bgReactionFreq ?? 128) / 32) * 32))}
+                        onChange={(e) =>
+                          onUpdateSettings({ bgReactionFreq: Number(e.target.value) })
+                        }
+                        aria-label={t.settings.bgReactionFreq}
+                        className="w-full glass-slider"
+                      />
+                    </div>
                     <p className="text-[11px]" style={{ color: 'var(--fg-muted)' }}>
-                      {t.settings.bgReactionSensitivityHint}
+                      {t.settings.bgReactionFreqHint}
                     </p>
-                  </label>
+                  </div>
 
                   <div className="sm:col-span-2 flex items-center justify-between gap-4 p-3.5 glass-panel-subtle">
                     <span className="text-xs font-medium">{t.settings.bgReactionShakeUI}</span>

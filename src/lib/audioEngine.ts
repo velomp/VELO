@@ -69,6 +69,8 @@ function createRoomImpulse(ctx: AudioContext, duration = 1.6, decay = 2.6): Audi
 class AudioVisualizerEngine {
   private ctx: AudioContext | null = null;
   private analyser: AnalyserNode | null = null;
+  private reactionAnalyser: AnalyserNode | null = null;
+  private reactionFreqBuf = new Uint8Array(1024);
   private sourceNode: MediaElementAudioSourceNode | null = null;
   private connectedEl: HTMLAudioElement | null = null;
 
@@ -120,6 +122,13 @@ class AudioVisualizerEngine {
         this.smoothTime = new Float32Array(count).fill(128);
         this.freqOut = new Uint8Array(count);
         this.timeOut = new Uint8Array(count).fill(128);
+      }
+
+      if (!this.reactionAnalyser) {
+        this.reactionAnalyser = ctx.createAnalyser();
+        this.reactionAnalyser.fftSize = 2048;
+        this.reactionAnalyser.smoothingTimeConstant = 0.62;
+        this.reactionFreqBuf = new Uint8Array(this.reactionAnalyser.frequencyBinCount);
       }
 
       // Build DSP graph once
@@ -177,6 +186,9 @@ class AudioVisualizerEngine {
         this.wetGain.connect(this.compressorNode);
         this.compressorNode.connect(this.analyser);
         this.analyser.connect(ctx.destination);
+        if (this.reactionAnalyser) {
+          this.compressorNode.connect(this.reactionAnalyser);
+        }
       }
 
       this.sourceNode = ctx.createMediaElementSource(el);
@@ -400,6 +412,55 @@ class AudioVisualizerEngine {
       return this.lastFrame;
     }
     return this.sample(isPlaying, isSynthetic, currentTime, sensitivity, dt);
+  }
+
+  /**
+   * Measures normalized audio energy (0..1) from 20 Hz up to maxFreqHz
+   * using a dedicated 2048-point FFT for accurate low-frequency targeting (32–512 Hz).
+   */
+  sampleFreqEnergy(maxFreqHz: number, isPlaying: boolean, isSynthetic: boolean): number {
+    if (!isPlaying) return 0;
+    const clampedMax = Math.max(32, Math.min(512, maxFreqHz));
+
+    if (!isSynthetic && this.reactionAnalyser && this.ctx) {
+      this.reactionAnalyser.getByteFrequencyData(this.reactionFreqBuf);
+      // Quick check for actual non-silent signal
+      let signalSum = 0;
+      for (let i = 0; i < 48; i++) signalSum += this.reactionFreqBuf[i];
+
+      if (signalSum > 24) {
+        const binWidth = this.ctx.sampleRate / this.reactionAnalyser.fftSize;
+        const startBin = Math.max(1, Math.floor(20 / binWidth));
+        const endBin = Math.min(
+          this.reactionFreqBuf.length - 1,
+          Math.max(startBin, Math.ceil(clampedMax / binWidth))
+        );
+        let sum = 0;
+        let peak = 0;
+        let count = 0;
+        for (let i = startBin; i <= endBin; i++) {
+          const v = this.reactionFreqBuf[i] / 255;
+          sum += v;
+          if (v > peak) peak = v;
+          count++;
+        }
+        const avg = count > 0 ? sum / count : 0;
+        return Math.min(1, peak * 0.65 + avg * 0.35);
+      }
+    }
+
+    // Synthetic fallback for YouTube IFrame / silent CORS tracks
+    const t = this.synthClock;
+    const beatPhase = (t * 2.0) % 1;
+    const kick = Math.pow(Math.max(0, 1 - beatPhase * 2.5), 2.8);
+    const freqReach = Math.min(1, (clampedMax - 16) / 240);
+    const midPulse =
+      clampedMax > 192
+        ? Math.pow(Math.max(0, 1 - (((t + 0.25) * 1.0) % 1) * 3.8), 2.4) *
+          0.65 *
+          Math.min(1, (clampedMax - 192) / 320)
+        : 0;
+    return Math.min(1, kick * (0.65 + 0.35 * freqReach) + midPulse);
   }
 }
 

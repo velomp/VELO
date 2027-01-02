@@ -119,7 +119,7 @@ export interface ThemeSettings {
   bgReactionEnabled?: boolean;
   bgReactionShake?: number; // 0 to 100 %
   bgReactionLight?: number; // 0 to 100 %
-  bgReactionSensitivity?: number; // 0 to 100 % (trigger threshold only)
+  bgReactionFreq?: number; // 32 to 512 Hz cutoff (step 32)
   bgReactionShakeUI?: boolean;
   glassOpacity: number; // 12 to 82 %
   glassBlur: number; // 8 to 48 px
