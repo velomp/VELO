@@ -276,6 +276,58 @@
         transform: translateX(3px);
       }
 
+      .btn-glass {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 46px;
+        padding: 0 20px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.055);
+        color: var(--fg);
+        font-family: var(--font-body);
+        font-size: 0.92rem;
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+        cursor: pointer;
+        backdrop-filter: saturate(160%) blur(18px);
+        -webkit-backdrop-filter: saturate(160%) blur(18px);
+        box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+        transition:
+          background-color 180ms ease,
+          border-color 180ms ease,
+          transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .btn-glass:hover {
+        background: rgba(255, 255, 255, 0.1);
+        border-color: rgba(196, 178, 255, 0.34);
+      }
+
+      .btn-glass:active {
+        transform: scale(0.975);
+      }
+
+      .nav-btn {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 160ms ease;
+      }
+
+      .nav-btn:hover {
+        color: var(--fg);
+      }
+
       /* Centered Apple-style Hero */
       .hero {
         padding: 96px 0 84px;
@@ -599,8 +651,460 @@
         transition: color 160ms ease;
       }
 
-      .footer-links a:hover {
+      .footer-links a:hover,
+      .footer-links button:hover {
         color: var(--fg);
+      }
+
+      .footer-links button {
+        appearance: none;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        transition: color 160ms ease;
+      }
+
+      /* Frosted Liquid-Glass Changelog Modal */
+      body.modal-open {
+        overflow: hidden;
+      }
+
+      .cl-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        background: rgba(3, 3, 8, 0.72);
+        backdrop-filter: saturate(140%) blur(20px);
+        -webkit-backdrop-filter: saturate(140%) blur(20px);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          opacity 240ms cubic-bezier(0.16, 1, 0.3, 1),
+          visibility 240ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .cl-backdrop.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+
+      .cl-dialog {
+        position: relative;
+        width: min(760px, 100%);
+        max-height: min(84vh, 820px);
+        display: flex;
+        flex-direction: column;
+        border-radius: 26px;
+        border: 1px solid rgba(255, 255, 255, 0.13);
+        background:
+          radial-gradient(38rem 18rem at 50% -10%, rgba(124, 80, 255, 0.2), transparent 68%),
+          radial-gradient(24rem 16rem at 100% 100%, rgba(72, 118, 255, 0.08), transparent 72%),
+          rgba(12, 12, 19, 0.88);
+        backdrop-filter: saturate(180%) blur(32px);
+        -webkit-backdrop-filter: saturate(180%) blur(32px);
+        box-shadow:
+          inset 0 1px 0 0 rgba(255, 255, 255, 0.16),
+          0 48px 110px -24px rgba(0, 0, 0, 0.88);
+        transform: translate3d(0, 18px, 0) scale(0.975);
+        opacity: 0;
+        transition:
+          transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+          opacity 220ms ease;
+        overflow: hidden;
+      }
+
+      .cl-backdrop.open .cl-dialog {
+        transform: translate3d(0, 0, 0) scale(1);
+        opacity: 1;
+      }
+
+      .cl-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 24px 26px 20px;
+        border-bottom: 1px solid var(--border-subtle);
+        flex-shrink: 0;
+      }
+
+      .cl-header-text {
+        min-width: 0;
+      }
+
+      .cl-title {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.4rem;
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        line-height: 1.15;
+      }
+
+      .cl-subtitle {
+        margin: 4px 0 0;
+        font-size: 0.82rem;
+        color: var(--fg-muted);
+      }
+
+      .cl-header-actions {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+
+      .cl-github-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        background: rgba(255, 255, 255, 0.045);
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: var(--fg-secondary);
+        white-space: nowrap;
+        transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+      }
+
+      .cl-github-link:hover {
+        background: rgba(255, 255, 255, 0.09);
+        border-color: rgba(255, 255, 255, 0.2);
+        color: var(--fg);
+      }
+
+      .cl-close {
+        width: 34px;
+        height: 34px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        background: rgba(255, 255, 255, 0.05);
+        color: var(--fg-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        transition: background-color 160ms ease, color 160ms ease, transform 140ms ease;
+      }
+
+      .cl-close:hover {
+        background: rgba(255, 255, 255, 0.12);
+        color: var(--fg);
+      }
+
+      .cl-close:active {
+        transform: scale(0.93);
+      }
+
+      .cl-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 26px 26px 30px;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+      }
+
+      .cl-body::-webkit-scrollbar {
+        width: 8px;
+      }
+
+      .cl-body::-webkit-scrollbar-track {
+        background: transparent;
+      }
+
+      .cl-body::-webkit-scrollbar-thumb {
+        background: rgba(255, 255, 255, 0.15);
+        border-radius: 999px;
+        border: 2px solid transparent;
+        background-clip: content-box;
+      }
+
+      .cl-body::-webkit-scrollbar-thumb:hover {
+        background: rgba(255, 255, 255, 0.26);
+        background-clip: content-box;
+      }
+
+      .cl-intro {
+        margin: 0 0 22px;
+        font-size: 0.92rem;
+        color: var(--fg-secondary);
+        line-height: 1.6;
+      }
+
+      /* Vertical timeline */
+      .cl-timeline {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding-left: 22px;
+      }
+
+      .cl-timeline::before {
+        content: '';
+        position: absolute;
+        left: 5px;
+        top: 26px;
+        bottom: 24px;
+        width: 1px;
+        background: linear-gradient(
+          180deg,
+          rgba(163, 132, 255, 0.48) 0%,
+          rgba(255, 255, 255, 0.12) 45%,
+          rgba(255, 255, 255, 0.04) 100%
+        );
+      }
+
+      .cl-entry {
+        position: relative;
+        padding: 20px 22px;
+        border-radius: 18px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.028);
+        box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+      }
+
+      .cl-entry.is-latest {
+        border-color: rgba(163, 132, 255, 0.26);
+        background:
+          radial-gradient(24rem 10rem at 100% 0%, rgba(124, 80, 255, 0.14), transparent 72%),
+          rgba(255, 255, 255, 0.04);
+      }
+
+      .cl-entry::before {
+        content: '';
+        position: absolute;
+        left: -21px;
+        top: 25px;
+        width: 9px;
+        height: 9px;
+        border-radius: 999px;
+        background: #6c6a82;
+        box-shadow: 0 0 0 4px rgba(12, 12, 19, 0.95);
+      }
+
+      .cl-entry.is-latest::before {
+        background: #b6a2ff;
+        box-shadow:
+          0 0 0 4px rgba(124, 80, 255, 0.22),
+          0 0 14px rgba(163, 132, 255, 0.65);
+      }
+
+      .cl-entry-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px 14px;
+        margin-bottom: 10px;
+      }
+
+      .cl-entry-title-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+      }
+
+      .cl-entry-version {
+        margin: 0;
+        font-family: var(--font-display);
+        font-size: 1.08rem;
+        font-weight: 400;
+        letter-spacing: 0.025em;
+        color: var(--fg);
+      }
+
+      .cl-latest-label {
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #d6caff;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: rgba(124, 80, 255, 0.22);
+        border: 1px solid rgba(182, 162, 255, 0.3);
+      }
+
+      .cl-entry-date {
+        font-size: 0.78rem;
+        color: var(--fg-muted);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .cl-group-title {
+        margin: 14px 0 6px;
+        font-size: 0.74rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--accent-soft);
+      }
+
+      .cl-group-title.is-added {
+        color: #8ce6c0;
+      }
+
+      .cl-group-title.is-fixed {
+        color: #ffc299;
+      }
+
+      .cl-group-title.is-removed {
+        color: #ff9eab;
+      }
+
+      .cl-group-title:first-child {
+        margin-top: 2px;
+      }
+
+      .cl-list {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      .cl-list li {
+        position: relative;
+        padding-left: 16px;
+        font-size: 0.91rem;
+        line-height: 1.56;
+        color: var(--fg-secondary);
+      }
+
+      .cl-list li::before {
+        content: '';
+        position: absolute;
+        left: 2px;
+        top: 0.66em;
+        width: 4.5px;
+        height: 4.5px;
+        border-radius: 999px;
+        background: rgba(182, 162, 255, 0.65);
+      }
+
+      .cl-list strong,
+      .cl-para strong {
+        color: var(--fg);
+        font-weight: 600;
+      }
+
+      .cl-para {
+        margin: 8px 0 0;
+        font-size: 0.91rem;
+        line-height: 1.6;
+        color: var(--fg-secondary);
+      }
+
+      .cl-para:first-child {
+        margin-top: 0;
+      }
+
+      .cl-link {
+        color: #c5b6ff;
+        text-decoration: underline;
+        text-decoration-color: rgba(197, 182, 255, 0.35);
+        text-underline-offset: 2px;
+      }
+
+      .cl-link:hover {
+        color: #e4dcff;
+      }
+
+      .cl-code {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84em;
+        color: #e3dcff;
+        background: rgba(255, 255, 255, 0.07);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 6px;
+        padding: 1px 6px;
+      }
+
+      .cl-rule {
+        border: 0;
+        border-top: 1px solid var(--border-subtle);
+        margin: 14px 0;
+      }
+
+      /* Calm loading skeleton */
+      .cl-skeleton-list {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .cl-skeleton {
+        border-radius: 18px;
+        border: 1px solid var(--border-subtle);
+        background: rgba(255, 255, 255, 0.025);
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .cl-skel-bar {
+        height: 12px;
+        border-radius: 999px;
+        background: linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.05) 0%,
+          rgba(255, 255, 255, 0.11) 50%,
+          rgba(255, 255, 255, 0.05) 100%
+        );
+        background-size: 200% 100%;
+        animation: clShimmer 1.6s ease-in-out infinite;
+      }
+
+      .cl-skel-bar.w-title {
+        width: 34%;
+        height: 16px;
+        margin-bottom: 4px;
+      }
+      .cl-skel-bar.w-long {
+        width: 86%;
+      }
+      .cl-skel-bar.w-mid {
+        width: 64%;
+      }
+
+      @keyframes clShimmer {
+        0% {
+          background-position: 200% 0;
+        }
+        100% {
+          background-position: -200% 0;
+        }
+      }
+
+      .cl-state {
+        padding: 40px 20px;
+        text-align: center;
+        color: var(--fg-secondary);
+        font-size: 0.93rem;
+        line-height: 1.6;
+      }
+
+      .cl-state p {
+        margin: 0 auto 18px;
+        max-width: 42ch;
       }
 
       @media (max-width: 860px) {
@@ -645,8 +1149,44 @@
           padding: 26px;
         }
 
-        .btn-primary {
+        .btn-primary,
+        .btn-glass {
           min-height: 44px;
+        }
+
+        .cl-backdrop {
+          padding: 12px;
+          align-items: flex-end;
+        }
+
+        .cl-dialog {
+          max-height: 86vh;
+          border-radius: 22px;
+        }
+
+        .cl-header {
+          padding: 18px 18px 16px;
+        }
+
+        .cl-body {
+          padding: 20px 16px 24px;
+        }
+
+        .cl-github-link span {
+          display: none;
+        }
+
+        .cl-timeline {
+          padding-left: 16px;
+        }
+
+        .cl-entry {
+          padding: 16px;
+        }
+
+        .cl-entry::before {
+          left: -15px;
+          top: 21px;
         }
       }
 
@@ -655,7 +1195,8 @@
           scroll-behavior: auto;
         }
         .ambient-glow,
-        .viz-bar {
+        .viz-bar,
+        .cl-skel-bar {
           animation: none;
         }
         .viz-bar {
@@ -682,6 +1223,7 @@
           <a href="#download">Overview</a>
           <a href="#features">Features</a>
           <a href="#updates">Updates</a>
+          <button type="button" class="nav-btn" data-open-changelog>Changelog</button>
           <a href="https://github.com/velomp/VELO" rel="noopener noreferrer">GitHub</a>
         </nav>
 
@@ -717,6 +1259,16 @@
             </svg>
             <span id="hero-download-label">Download for Windows</span>
           </a>
+
+          <button type="button" class="btn-glass" data-open-changelog>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <path d="M14 2v6h6" />
+              <path d="M8 13h8" />
+              <path d="M8 17h5" />
+            </svg>
+            Changelog
+          </button>
 
           <a
             href="https://github.com/velomp/VELO/releases"
@@ -852,14 +1404,13 @@
             >
               Download installer
             </a>
-            <a
-              href="https://github.com/velomp/VELO/releases/latest"
-              class="btn-secondary-link"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              class="btn-glass"
+              data-open-changelog
             >
-              Release page
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
+              Changelog
+            </button>
           </div>
         </div>
       </section>
@@ -869,12 +1420,64 @@
       <div class="container footer-inner">
         <span>© 2026 Velo</span>
         <div class="footer-links">
+          <button type="button" data-open-changelog>Changelog</button>
           <a href="https://github.com/velomp/VELO/releases" rel="noopener noreferrer">Releases</a>
           <a href="https://github.com/velomp/VELO" rel="noopener noreferrer">Source code</a>
           <a href="https://github.com/velomp/VELO/issues" rel="noopener noreferrer">Report an issue</a>
         </div>
       </div>
     </footer>
+
+    <div
+      id="changelog-backdrop"
+      class="cl-backdrop"
+      aria-hidden="true"
+    >
+      <div
+        id="changelog-dialog"
+        class="cl-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cl-title"
+        tabindex="-1"
+      >
+        <div class="cl-header">
+          <div class="cl-header-text">
+            <h2 id="cl-title" class="cl-title grad-heading">Changelog</h2>
+            <p id="cl-subtitle" class="cl-subtitle">What's new in Velo</p>
+          </div>
+          <div class="cl-header-actions">
+            <a
+              id="cl-github-link"
+              href="https://github.com/velomp/VELO/blob/main/changelog.md"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="cl-github-link"
+              aria-label="Open changelog.md on GitHub"
+            >
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                <polyline points="15 3 21 3 21 9" />
+                <line x1="10" y1="14" x2="21" y2="3" />
+              </svg>
+              <span>GitHub</span>
+            </a>
+            <button
+              type="button"
+              id="cl-close"
+              class="cl-close"
+              aria-label="Close changelog"
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="cl-body" class="cl-body"></div>
+      </div>
+    </div>
 
     <script>
       (function () {
@@ -1007,6 +1610,414 @@
           .catch(function () {
             showFallback('Could not load release details right now, but the download button still links directly to the latest GitHub release.');
           });
+
+        // Changelog modal pulling live changelog.md from GitHub (safe DOM rendering)
+        const CHANGELOG_URLS = [
+          'https://raw.githubusercontent.com/' + REPO + '/main/changelog.md',
+          'https://raw.githubusercontent.com/' + REPO + '/main/CHANGELOG.md',
+        ];
+        const CHANGELOG_PAGE_URL = 'https://github.com/' + REPO + '/blob/main/changelog.md';
+
+        const clBackdrop = document.getElementById('changelog-backdrop');
+        const clDialog = document.getElementById('changelog-dialog');
+        const clClose = document.getElementById('cl-close');
+        const clBody = document.getElementById('cl-body');
+        const clSubtitle = document.getElementById('cl-subtitle');
+        const clGithubLink = document.getElementById('cl-github-link');
+        const openTriggers = document.querySelectorAll('[data-open-changelog]');
+
+        let changelogPromise = null;
+        let lastFocusedEl = null;
+
+        function clearEl(el) {
+          while (el.firstChild) el.removeChild(el.firstChild);
+        }
+
+        function appendInlineFormatted(parent, text) {
+          // Safely parse **bold**, *italic*, `code`, and [label](https://...) without innerHTML
+          const tokenRe = /(\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\*\*([^*]+)\*\*|`([^`]+)`|\*([^*]+)\*)/g;
+          let lastIndex = 0;
+          let match;
+          while ((match = tokenRe.exec(text)) !== null) {
+            if (match.index > lastIndex) {
+              parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+            }
+            if (match[2] && match[3]) {
+              const a = document.createElement('a');
+              a.className = 'cl-link';
+              a.href = match[3];
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+              a.textContent = match[2];
+              parent.appendChild(a);
+            } else if (match[4]) {
+              const strong = document.createElement('strong');
+              strong.textContent = match[4];
+              parent.appendChild(strong);
+            } else if (match[5]) {
+              const code = document.createElement('code');
+              code.className = 'cl-code';
+              code.textContent = match[5];
+              parent.appendChild(code);
+            } else if (match[6]) {
+              const em = document.createElement('em');
+              em.textContent = match[6];
+              parent.appendChild(em);
+            }
+            lastIndex = tokenRe.lastIndex;
+          }
+          if (lastIndex < text.length) {
+            parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+          }
+        }
+
+        function splitHeadingAndDate(rawHeading) {
+          const clean = rawHeading.trim().replace(/^\[([^\]]+)\]/, '$1');
+          const match = clean.match(/^(.+?)\s*(?:[-–—|•·]\s*|\()([A-Za-z0-9,.\-/ ]{4,24})\)?$/);
+          if (match && /\d/.test(match[2])) {
+            return {
+              title: match[1].trim(),
+              date: match[2].trim(),
+            };
+          }
+          return { title: clean, date: '' };
+        }
+
+        function getGroupToneClass(label) {
+          const lower = label.toLowerCase();
+          if (/(^|\s)(add|added|new|feature|features|nové|přidáno)/.test(lower)) return 'is-added';
+          if (/(^|\s)(fix|fixed|bug|bugs|oprava|opraveno|opravy)/.test(lower)) return 'is-fixed';
+          if (/(^|\s)(remove|removed|deprecat|delete|odstraněno)/.test(lower)) return 'is-removed';
+          return '';
+        }
+
+        function parseChangelogMarkdown(md) {
+          const lines = String(md || '').replace(/\r\n?/g, '\n').split('\n');
+          const intro = [];
+          const entries = [];
+          let current = null;
+
+          function ensureEntry(fallbackTitle) {
+            if (!current) {
+              current = { title: fallbackTitle || 'Updates', date: '', blocks: [] };
+              entries.push(current);
+            }
+            return current;
+          }
+
+          let i = 0;
+          while (i < lines.length) {
+            const rawLine = lines[i];
+            const trimmed = rawLine.trim();
+            i++;
+
+            if (!trimmed) continue;
+
+            if (/^---+$/.test(trimmed) || /^\*\*\*+$/.test(trimmed)) {
+              if (current && current.blocks.length) {
+                current.blocks.push({ type: 'rule' });
+              }
+              continue;
+            }
+
+            const h1 = trimmed.match(/^#\s+(.+)$/);
+            if (h1) {
+              // Skip top document title like "# Changelog" so the header stays clean
+              if (entries.length === 0 && !current && /changelog|change log|změny/i.test(h1[1])) {
+                continue;
+              }
+              const parsedH1 = splitHeadingAndDate(h1[1]);
+              current = { title: parsedH1.title, date: parsedH1.date, blocks: [] };
+              entries.push(current);
+              continue;
+            }
+
+            const h2 = trimmed.match(/^##\s+(.+)$/);
+            if (h2) {
+              const parsedH2 = splitHeadingAndDate(h2[1]);
+              current = { title: parsedH2.title, date: parsedH2.date, blocks: [] };
+              entries.push(current);
+              continue;
+            }
+
+            const h3 = trimmed.match(/^###+\s+(.+)$/);
+            if (h3) {
+              const entry = ensureEntry('Release Notes');
+              entry.blocks.push({ type: 'group', text: h3[1].trim() });
+              continue;
+            }
+
+            const listMatch = trimmed.match(/^(?:[-*+]|\d+[.)])\s+(.+)$/);
+            if (listMatch) {
+              const entry = ensureEntry('Latest Updates');
+              const lastBlock = entry.blocks[entry.blocks.length - 1];
+              if (lastBlock && lastBlock.type === 'list') {
+                lastBlock.items.push(listMatch[1].trim());
+              } else {
+                entry.blocks.push({ type: 'list', items: [listMatch[1].trim()] });
+              }
+              continue;
+            }
+
+            if (!current && entries.length === 0) {
+              intro.push(trimmed);
+            } else {
+              const entry = ensureEntry('Latest Updates');
+              entry.blocks.push({ type: 'para', text: trimmed });
+            }
+          }
+
+          return { intro, entries };
+        }
+
+        function showChangelogSkeleton() {
+          if (!clBody) return;
+          clearEl(clBody);
+          const wrap = document.createElement('div');
+          wrap.className = 'cl-skeleton-list';
+          for (let i = 0; i < 3; i++) {
+            const card = document.createElement('div');
+            card.className = 'cl-skeleton';
+            const t = document.createElement('div');
+            t.className = 'cl-skel-bar w-title';
+            const l1 = document.createElement('div');
+            l1.className = 'cl-skel-bar w-long';
+            const l2 = document.createElement('div');
+            l2.className = 'cl-skel-bar w-mid';
+            card.appendChild(t);
+            card.appendChild(l1);
+            card.appendChild(l2);
+            wrap.appendChild(card);
+          }
+          clBody.appendChild(wrap);
+        }
+
+        function showChangelogState(message, pageUrl) {
+          if (!clBody) return;
+          clearEl(clBody);
+          const box = document.createElement('div');
+          box.className = 'cl-state';
+          const p = document.createElement('p');
+          p.textContent = message;
+          box.appendChild(p);
+
+          const link = document.createElement('a');
+          link.className = 'btn-glass';
+          link.href = pageUrl || CHANGELOG_PAGE_URL;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.textContent = 'View changelog on GitHub';
+          box.appendChild(link);
+          clBody.appendChild(box);
+        }
+
+        function renderChangelog(md, sourceUrl) {
+          if (!clBody) return;
+          clearEl(clBody);
+
+          const trimmed = String(md || '').trim();
+          if (!trimmed) {
+            showChangelogState('changelog.md is empty right now. Add notes to it on GitHub and they will show up here automatically.', sourceUrl);
+            return;
+          }
+
+          const parsed = parseChangelogMarkdown(trimmed);
+          const hasEntries = parsed.entries.length > 0;
+
+          if (clSubtitle) {
+            if (hasEntries) {
+              const count = parsed.entries.length;
+              clSubtitle.textContent = count === 1
+                ? '1 release · Synced from velomp/VELO'
+                : count + ' releases · Synced from velomp/VELO';
+            } else {
+              clSubtitle.textContent = 'Synced live from velomp/VELO';
+            }
+          }
+
+          if (parsed.intro.length > 0 && hasEntries) {
+            const introP = document.createElement('p');
+            introP.className = 'cl-intro';
+            appendInlineFormatted(introP, parsed.intro.join(' '));
+            clBody.appendChild(introP);
+          }
+
+          if (!hasEntries) {
+            const card = document.createElement('article');
+            card.className = 'cl-entry is-latest';
+            parsed.intro.forEach(function (line) {
+              const p = document.createElement('p');
+              p.className = 'cl-para';
+              appendInlineFormatted(p, line);
+              card.appendChild(p);
+            });
+            clBody.appendChild(card);
+            return;
+          }
+
+          const timeline = document.createElement('div');
+          timeline.className = 'cl-timeline';
+
+          parsed.entries.forEach(function (entry, idx) {
+            const card = document.createElement('article');
+            card.className = idx === 0 ? 'cl-entry is-latest' : 'cl-entry';
+
+            const head = document.createElement('div');
+            head.className = 'cl-entry-head';
+
+            const titleRow = document.createElement('div');
+            titleRow.className = 'cl-entry-title-row';
+
+            const h = document.createElement('h3');
+            h.className = idx === 0 ? 'cl-entry-version grad-subtle' : 'cl-entry-version';
+            h.textContent = entry.title;
+            titleRow.appendChild(h);
+
+            if (idx === 0 && parsed.entries.length > 1) {
+              const latest = document.createElement('span');
+              latest.className = 'cl-latest-label';
+              latest.textContent = 'Latest';
+              titleRow.appendChild(latest);
+            }
+
+            head.appendChild(titleRow);
+
+            if (entry.date) {
+              const dateEl = document.createElement('span');
+              dateEl.className = 'cl-entry-date';
+              dateEl.textContent = entry.date;
+              head.appendChild(dateEl);
+            }
+
+            card.appendChild(head);
+
+            entry.blocks.forEach(function (block) {
+              if (block.type === 'group') {
+                const gt = document.createElement('div');
+                const tone = getGroupToneClass(block.text);
+                gt.className = tone ? 'cl-group-title ' + tone : 'cl-group-title';
+                gt.textContent = block.text;
+                card.appendChild(gt);
+              } else if (block.type === 'list') {
+                const ul = document.createElement('ul');
+                ul.className = 'cl-list';
+                block.items.forEach(function (item) {
+                  const li = document.createElement('li');
+                  appendInlineFormatted(li, item);
+                  ul.appendChild(li);
+                });
+                card.appendChild(ul);
+              } else if (block.type === 'para') {
+                const p = document.createElement('p');
+                p.className = 'cl-para';
+                appendInlineFormatted(p, block.text);
+                card.appendChild(p);
+              } else if (block.type === 'rule') {
+                const hr = document.createElement('hr');
+                hr.className = 'cl-rule';
+                card.appendChild(hr);
+              }
+            });
+
+            timeline.appendChild(card);
+          });
+
+          clBody.appendChild(timeline);
+        }
+
+        function fetchFirstAvailable(urls) {
+          let index = 0;
+          function next() {
+            if (index >= urls.length) {
+              return Promise.reject(new Error('not-found'));
+            }
+            const url = urls[index++];
+            return fetch(url, { cache: 'no-store' }).then(function (res) {
+              if (res.status === 404) return next();
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const fileName = url.split('/').pop() || 'changelog.md';
+              const blobUrl = 'https://github.com/' + REPO + '/blob/main/' + fileName;
+              return res.text().then(function (text) {
+                return { text: text, blobUrl: blobUrl };
+              });
+            });
+          }
+          return next();
+        }
+
+        function loadChangelog() {
+          if (changelogPromise) return changelogPromise;
+          showChangelogSkeleton();
+          changelogPromise = fetchFirstAvailable(CHANGELOG_URLS)
+            .then(function (result) {
+              if (clGithubLink) clGithubLink.href = result.blobUrl;
+              renderChangelog(result.text, result.blobUrl);
+            })
+            .catch(function (err) {
+              changelogPromise = null;
+              if (clSubtitle) clSubtitle.textContent = 'velomp/VELO';
+              if (err && err.message === 'not-found') {
+                showChangelogState(
+                  'No changelog.md file was found on the main branch yet. Once it is committed to the root of velomp/VELO, it will appear here automatically.',
+                  CHANGELOG_PAGE_URL
+                );
+              } else {
+                showChangelogState(
+                  'Could not load changelog.md right now. You can still read it directly on GitHub.',
+                  CHANGELOG_PAGE_URL
+                );
+              }
+            });
+          return changelogPromise;
+        }
+
+        function openChangelog() {
+          if (!clBackdrop || !clDialog) return;
+          lastFocusedEl = document.activeElement;
+          clBackdrop.classList.add('open');
+          clBackdrop.setAttribute('aria-hidden', 'false');
+          document.body.classList.add('modal-open');
+          loadChangelog();
+          setTimeout(function () {
+            if (clClose) clClose.focus();
+            else clDialog.focus();
+          }, 40);
+        }
+
+        function closeChangelog() {
+          if (!clBackdrop) return;
+          clBackdrop.classList.remove('open');
+          clBackdrop.setAttribute('aria-hidden', 'true');
+          document.body.classList.remove('modal-open');
+          if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+            lastFocusedEl.focus();
+          }
+        }
+
+        openTriggers.forEach(function (btn) {
+          btn.addEventListener('click', openChangelog);
+          btn.addEventListener('pointerenter', function () {
+            if (!changelogPromise) loadChangelog();
+          }, { once: true });
+        });
+
+        if (clClose) clClose.addEventListener('click', closeChangelog);
+
+        if (clBackdrop) {
+          clBackdrop.addEventListener('click', function (e) {
+            if (e.target === clBackdrop) closeChangelog();
+          });
+        }
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape' && clBackdrop && clBackdrop.classList.contains('open')) {
+            closeChangelog();
+          }
+        });
+
+        if (window.location.hash === '#changelog') {
+          openChangelog();
+        }
       })();
     </script>
   </body>
